@@ -1,6 +1,6 @@
 # ADR 0001: Incorporar el rol AUDITOR a la constitución (v1.1.0)
 
-- **Estado**: Propuesto (pendiente de aprobación del equipo en el PR)
+- **Estado**: Aceptado (PR #3, fusionado)
 - **Fecha**: 2026-12-06
 - **Tipo de enmienda**: MENOR (1.0.0 → 1.1.0)
 - **Principio afectado**: VI. Seguridad

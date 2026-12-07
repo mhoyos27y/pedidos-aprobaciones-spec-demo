@@ -32,10 +32,12 @@
 ## Notes
 
 - Iteración 1: quedaban 2 marcadores [NEEDS CLARIFICATION] (RN-05 y RN-07).
-- Iteración 2 (2026-11-17): resueltos con el usuario. RN-05 = Gerente si el total es ≥ S/ 5 000.00
-  (umbral fijo); RN-07 = el jefe directo del Solicitante y el primer Gerente por encima de él en
-  la línea jerárquica. Se añadieron RN-11, FR-019, escenarios de límite y códigos de error.
-  Todos los ítems pasan.
+- Iteración 2 (2026-11-17): resueltos con el usuario. Se añadieron RN-11, FR-019, escenarios de
+  límite y códigos de error. Todos los ítems pasan.
+- Iteración 3 (2026-11-17, `/speckit-clarify`): valores vigentes que reemplazan la iteración 2.
+  RN-05 = solo Jefe hasta S/ 5 000.00 inclusive; Jefe y luego Gerente desde S/ 5 000.01 (D1).
+  RN-07 = la primera persona con rol Jefe en la línea jerárquica ascendente del Solicitante y la
+  primera con rol Gerente por encima de ese Jefe (D3).
 - Los códigos de error de negocio son nombres del lenguaje del negocio exigidos por la plantilla
   del proyecto (Constitución, Principio I); no son detalles de implementación.
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`

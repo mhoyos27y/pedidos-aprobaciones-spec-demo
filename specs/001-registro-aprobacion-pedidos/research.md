@@ -153,6 +153,9 @@ Cada decisión sigue el formato **Decisión / Razón / Alternativas consideradas
   existente (modificar, enviar, aprobar, rechazar, anular) exigen `If-Match`: si no viene,
   devuelven 428; si no coincide con la versión actual o hay conflicto al guardar, devuelven 409
   `PEDIDO_MODIFICADO_CONCURRENTEMENTE`.
+  Las respuestas de colección (`ItemBandeja`, `PedidoResumen`) y de detalle (`Pedido`) incluyen
+  el campo `version`, que es el valor que se envía en `If-Match`. Así el aprobador decide en 2
+  operaciones (SC-002) y el Solicitante registra y envía en 2 (SC-001), sin un GET intermedio.
 - **Razón**: RN-10 dice que una acción basada en un estado que ya cambió se rechaza. `@Version`
   cubre las acciones simultáneas; `If-Match` cubre las secuenciales (por ejemplo, dos
   modificaciones seguidas, donde la segunda se haría sobre datos viejos).

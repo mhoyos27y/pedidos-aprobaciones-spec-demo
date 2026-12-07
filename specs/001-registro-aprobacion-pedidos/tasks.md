@@ -62,7 +62,8 @@ Rutas de cada capa:
   - `oasdiff breaking` contra `api/openapi/pedidos-v1.yaml` de `main`;
   - `trivy fs` y `trivy image`, que fallan con severidad HIGH/CRITICAL;
   - gitleaks;
-  - job aparte `./gradlew performanceTest`.
+  - job aparte `./gradlew performanceTest`;
+  - `.gitleaks.toml` con allowlist solo para `docker/keycloak/realm-pedidos.json` (datos de desarrollo local, no secretos).
 - [ ] T008 [P] Actualizar `.gitignore` para `build/`, `.gradle/` y archivos del IDE
 
 ---
@@ -100,11 +101,13 @@ Rutas de cada capa:
   - sin token → 401 con Problem Details;
   - rol insuficiente → 403 `ROL_NO_AUTORIZADO`;
   - el claim configurable `app.security.roles-claim` se traduce a `Rol`;
-  - se propaga o genera `X-Correlation-Id` en la respuesta y en el MDC.
+  - se propaga o genera `X-Correlation-Id` en la respuesta y en el MDC;
+  - una petición con token, motivo y comentario no deja en los logs (capturados con `OutputCaptureExtension`) el token, la cabecera `Authorization`, el motivo ni el comentario.
 - [ ] T013 [P] Soporte de pruebas:
   - `T/support/PostgresTestcontainersConfig.java` (PostgreSQL 16 real, sin H2, `@ServiceConnection`);
   - `T/support/JwtTestSupport.java`, con `jwt()` y helpers por rol;
-  - `T/contract/OpenApiContractSupport.java`, con `swagger-request-validator-mockmvc` apuntando a `api/openapi/pedidos-v1.yaml`.
+  - `T/contract/OpenApiContractSupport.java`, con `swagger-request-validator-mockmvc` apuntando a `api/openapi/pedidos-v1.yaml`;
+  - `PostgresTestcontainersConfig` crea `DB_APP_USER` con un script de inicialización: Flyway migra con el usuario propietario y la aplicación se conecta con `DB_APP_USER`.
 
   **Verificar el riesgo de R14**: el soporte de OpenAPI 3.1. Si falla, simplificar las construcciones 3.1 del contrato sin cambiar su significado.
 
@@ -123,6 +126,7 @@ Rutas de cada capa:
     - la secuencia `numero_pedido_seq`.
   - `R/db/migration/V2__esquema_organigrama.sql`: esquema `organigrama` con `usuario(id, nombre, superior_id)` y `usuario_rol_aprobacion(usuario_id, rol CHECK IN ('JEFE','GERENTE'))`, más `GRANT SELECT` al usuario de la aplicación (placeholder Flyway `${app_user}`).
   - `R/db/migration/V3__auditoria_inmutable.sql`: tabla `pedidos.registro_auditoria` con `id identity`, `detalle jsonb` y el índice `(pedido_id, instante, id)`; `REVOKE UPDATE, DELETE` para `${app_user}`; trigger `BEFORE UPDATE OR DELETE` que lanza una excepción (R12).
+  - Usuarios de BD: Flyway ejecuta las migraciones con el usuario propietario (`DB_MIGRATION_USER`) mediante `spring.flyway.user`/`password`, y la aplicación se conecta con `DB_APP_USER`, que solo tiene DML sobre el esquema `pedidos` (sin `UPDATE`/`DELETE` en `registro_auditoria`) y `SELECT` sobre `organigrama`. El placeholder `${app_user}` toma el valor de `DB_APP_USER`.
 - [ ] T016 [P] Crear la seguridad de borde en `M/shared/infrastructure/security/`:
   - `SecurityConfig.java`: Resource Server JWT y estas reglas por método y ruta (R4):
     - `POST /api/v1/pedidos`, `PUT /api/v1/pedidos/*`, `POST …/envio` y `POST …/anulacion` exigen SOLICITANTE;
@@ -153,6 +157,8 @@ Rutas de cada capa:
     - `marta` APROBADOR;
     - `sofia` AUDITOR;
     - `pedro` SOLICITANTE.
+  - `docker/postgres/init/` crea los usuarios `DB_MIGRATION_USER` y `DB_APP_USER`.
+  - Las contraseñas del realm son datos de desarrollo local, no secretos: se documenta en un comentario de `docker-compose.yml` y no se usan en ningún otro perfil.
 - [ ] T021 Crear `R/db/seed/local/R__organigrama_local.sql` y activarlo solo en `R/application-local.yml` (`spring.flyway.locations`). Organigrama, con los mismos ids del realm:
   - `ana` → `luis`;
   - `carla` (JEFE) → `luis`;
@@ -232,8 +238,8 @@ pedido queda `EN_APROBACION`, pendiente del JEFE `luis`, con su total y sin pode
   - `T/pedidos/infrastructure/persistence/PedidoPersistenceAdapterIT.java`: ida y vuelta del agregado con líneas y flujo; conflicto de `@Version` con dos guardados concurrentes.
   - `NumeroPedidoSequenceAdapterIT.java`: formato `PED-{yyyy}-{nnnnnn}`.
   - `SolicitudRegistroPersistenceAdapterIT.java`: carrera sobre la clave única `(usuario_id, clave)`.
-  - `RegistroAuditoriaInmutableIT.java`: `UPDATE` y `DELETE` rechazados.
-  - `T/pedidos/infrastructure/organigrama/OrganigramaJdbcAdapterIT.java`: línea ascendente ordenada desde el superior inmediato, con sus roles; un ciclo en los datos no provoca un bucle infinito.
+  - `RegistroAuditoriaInmutableIT.java`: con la conexión de `DB_APP_USER`, `UPDATE` y `DELETE` reciben "permission denied"; con el usuario propietario, los rechaza el trigger.
+  - `T/pedidos/infrastructure/organigrama/OrganigramaJdbcAdapterIT.java`: línea ascendente ordenada desde el superior inmediato, con sus roles; un ciclo en los datos no provoca un bucle infinito; `DB_APP_USER` no puede escribir en el esquema `organigrama`.
 - [ ] T030 [P] [US1] Pruebas de aceptación API en `T/pedidos/api/RegistroEnvioApiIT.java`. Cada intercambio se valida contra el contrato (T013). Casos:
   - US1-1…US1-11;
   - 201 con `Location` y `ETag`;
@@ -242,7 +248,9 @@ pedido queda `EN_APROBACION`, pendiente del JEFE `luis`, con su total y sin pode
   - `If-Match` desactualizado → 409 `PEDIDO_MODIFICADO_CONCURRENTEMENTE`;
   - `pedro` sin Jefe → 422 `RUTA_APROBACION_INCOMPLETA` y sigue en BORRADOR;
   - Auditor que registra → 403 `ROL_NO_AUTORIZADO`;
-  - 401 sin token en las tres operaciones.
+  - 401 sin token en las tres operaciones;
+  - SC-001: registrar y enviar usando solo la respuesta de registrar (campo `version` como `If-Match`), sin GET intermedio;
+  - RN-04: después del envío se cambia el superior de `ana` en la réplica; el pedido sigue asignado a `luis` y la bandeja de `luis` lo muestra.
 
 ### Implementation for User Story 1
 
@@ -324,7 +332,8 @@ queda APROBADO. Otro pedido, rechazado con motivo, queda RECHAZADO (US2-1…US2-
   - rechazo con motivo de 10 y de 500 caracteres aceptado;
   - `carla` intenta aprobar su propio pedido → 403 `APROBACION_AUTOAPROBACION_PROHIBIDA`, y el pedido no está en su bandeja;
   - sin `If-Match` → 428;
-  - 401 sin token y 403 sin rol APROBADOR.
+  - 401 sin token y 403 sin rol APROBADOR;
+  - SC-002: consultar la bandeja y aprobar usando el campo `version` del item como `If-Match`, sin GET intermedio.
 
 ### Implementation for User Story 2
 
@@ -332,7 +341,7 @@ queda APROBADO. Otro pedido, rechazado con motivo, queda RECHAZADO (US2-1…US2-
 - [ ] T048 [US2] Agregar `aprobar(actor, comentario, ahora)` y `rechazar(actor, motivo, ahora)` a `M/pedidos/domain/model/Pedido.java`, con la precedencia de R7 y el registro de la `Aprobacion` en `FlujoAprobacion`
 - [ ] T049 [US2] Crear en `M/pedidos/application/port/in/` `AprobarPedidoUseCase`, `RechazarPedidoUseCase` y `ConsultarBandejaUseCase`, con sus comandos o consultas (`Actor`, `NumeroPedido`, `versionEsperada`, texto o paginación), y en `M/pedidos/application/port/out/ConsultaPedidosPort.java` el método `bandeja(UsuarioId, page, size)`
 - [ ] T050 [US2] Crear en `M/pedidos/application/usecase/` `AprobarPedidoService`, `RechazarPedidoService` y `ConsultarBandejaService`
-- [ ] T051 [US2] Crear `M/pedidos/infrastructure/adapter/out/persistence/ConsultaPedidosJpaAdapter.java` con la proyección de la bandeja, que usa el índice parcial de R13 y hace join con `organigrama.usuario` para obtener el nombre del solicitante
+- [ ] T051 [US2] Crear `M/pedidos/infrastructure/adapter/out/persistence/ConsultaPedidosJpaAdapter.java` con la proyección de la bandeja, que usa el índice parcial de R13 y hace join con `organigrama.usuario` para obtener el nombre del solicitante; cada item incluye `version` (SC-002)
 - [ ] T052 [US2] Agregar `aprobarPedido` y `rechazarPedido` a `M/pedidos/infrastructure/adapter/in/rest/PedidosController.java` y crear `M/pedidos/infrastructure/adapter/in/rest/BandejaController.java` (`consultarBandeja`)
 - [ ] T053 [US2] Refactor con las pruebas en verde
 
@@ -366,7 +375,7 @@ Gerente nunca actúa antes del Jefe ni en su lugar.
   - un usuario solo Jefe sobre el nivel Gerente → `APROBADOR_NO_ASIGNADO` (US3-9);
   - ningún pedido de monto alto llega a APROBADO sin las dos aprobaciones (SC-005).
 - [ ] T056 [P] [US3] Pruebas de integración en `T/pedidos/infrastructure/persistence/BandejaDosNivelesQueryIT.java`: un usuario Jefe y Gerente ve una sola bandeja con ambos niveles, ordenada por fecha de envío y con el `nivel` de cada pedido (US3-8). Un pedido pendiente de Jefe no aparece al Gerente.
-- [ ] T057 [P] [US3] Pruebas de aceptación API en `T/pedidos/api/AprobacionGerenteApiIT.java`, validadas contra el contrato: US3-1…US3-9 con `ana`, `luis` y `marta`, más la frontera 5 000.00/5 000.01
+- [ ] T057 [P] [US3] Pruebas de aceptación API en `T/pedidos/api/AprobacionGerenteApiIT.java`, validadas contra el contrato: US3-1…US3-9 con `ana`, `luis` y `marta`, más la frontera 5 000.00/5 000.01; 401 sin token y 403 `ROL_NO_AUTORIZADO` sin rol APROBADOR en `aprobarPedido` y `rechazarPedido` sobre el nivel GERENTE
 
 ### Implementation for User Story 3
 
@@ -401,7 +410,8 @@ CANCELADO y el segundo sale de la bandeja de `luis` (US4-1…US4-5).
 - [ ] T064 [P] [US4] Pruebas de aceptación API en `T/pedidos/api/AnulacionApiIT.java`, validadas contra el contrato:
   - US4-1…US4-5;
   - el pedido anulado desaparece de la bandeja del aprobador;
-  - US2-7: aprobación y anulación simultáneas → solo una prospera; la otra recibe 409 `PEDIDO_MODIFICADO_CONCURRENTEMENTE` o `PEDIDO_TRANSICION_INVALIDA`.
+  - US2-7: aprobación y anulación simultáneas → solo una prospera; la otra recibe 409 `PEDIDO_MODIFICADO_CONCURRENTEMENTE` o `PEDIDO_TRANSICION_INVALIDA`;
+  - `anularPedido`: 401 sin token; 403 `ROL_NO_AUTORIZADO` con solo APROBADOR o AUDITOR; 428 sin `If-Match`.
 
 ### Implementation for User Story 4
 
@@ -432,11 +442,12 @@ ajenos le dan 403 (US5-1…US5-5).
 - [ ] T070 [P] [US5] Pruebas unitarias en `T/pedidos/domain/model/PedidoConsultaSolicitanteTest.java`: `puedeConsultar` es verdadero para el creador y falso para otro Solicitante
 - [ ] T071 [P] [US5] Pruebas de casos de uso en `T/pedidos/application/usecase/`:
   - `ConsultarMisPedidosServiceTest.java`: solo los del actor, con el filtro de estado;
-  - `ConsultarDetallePedidoServiceTest.java` y `ConsultarHistorialPedidoServiceTest.java`: pedido ajeno → `PEDIDO_NO_PERTENECE_AL_USUARIO`; inexistente → `PEDIDO_NO_ENCONTRADO`.
+  - `ConsultarDetallePedidoServiceTest.java` y `ConsultarHistorialPedidoServiceTest.java`: pedido ajeno → `PEDIDO_NO_PERTENECE_AL_USUARIO`; inexistente → `PEDIDO_NO_ENCONTRADO`;
+  - cada caso de uso de consulta rechaza un `Actor` sin rol permitido con `ROL_NO_AUTORIZADO`, sin pasar por la capa web.
 - [ ] T072 [P] [US5] Pruebas de integración:
   - `T/pedidos/infrastructure/persistence/MisPedidosQueryIT.java`: orden por `fecha_registro` descendente, filtro por `estado`, lista vacía y paginación con "máximo 100";
   - `T/pedidos/infrastructure/persistence/HistorialQueryIT.java`: orden cronológico ascendente, con `cambio` antes y después en `MODIFICAR`, y paginación.
-- [ ] T073 [P] [US5] Pruebas de aceptación API en `T/pedidos/api/MisPedidosApiIT.java`, validadas contra el contrato: US5-1…US5-5; `GET` del detalle devuelve `ETag`; 404 `PEDIDO_NO_ENCONTRADO`
+- [ ] T073 [P] [US5] Pruebas de aceptación API en `T/pedidos/api/MisPedidosApiIT.java`, validadas contra el contrato: US5-1…US5-5; `GET` del detalle devuelve `ETag`; 404 `PEDIDO_NO_ENCONTRADO`; 401 sin token en las tres consultas; "mis pedidos" con solo APROBADOR o AUDITOR → 403 `ROL_NO_AUTORIZADO`; un usuario con solo ADMINISTRADOR → 403 `ROL_NO_AUTORIZADO` en detalle e historial
 
 ### Implementation for User Story 5
 
@@ -446,7 +457,7 @@ ajenos le dan 403 (US5-1…US5-5).
   - en `ConsultaPedidosPort`: `misPedidos(UsuarioId, Optional<EstadoPedido>, page, size)`;
   - en `HistorialPedidoPort`: lectura paginada;
   - en `M/pedidos/application/usecase/`: `ConsultarMisPedidosService`, `ConsultarDetallePedidoService` y `ConsultarHistorialPedidoService`.
-- [ ] T076 [US5] Agregar la consulta "mis pedidos" a `M/pedidos/infrastructure/adapter/out/persistence/ConsultaPedidosJpaAdapter.java` y la lectura paginada a `HistorialPersistenceAdapter.java`
+- [ ] T076 [US5] Agregar la consulta "mis pedidos" a `M/pedidos/infrastructure/adapter/out/persistence/ConsultaPedidosJpaAdapter.java` y la lectura paginada a `HistorialPersistenceAdapter.java`; cada `PedidoResumen` incluye `version`
 - [ ] T077 [US5] Agregar `consultarMisPedidos`, `consultarDetallePedido` (con `ETag`) y `consultarHistorialPedido` a `M/pedidos/infrastructure/adapter/in/rest/PedidosController.java`
 - [ ] T078 [US5] Refactor con las pruebas en verde
 
@@ -476,9 +487,12 @@ SC-007).
   - verdadero para un aprobador que ya decidió (el Jefe, tras pasar el pedido al Gerente);
   - falso para el Gerente asignado mientras el Jefe está pendiente;
   - falso para un usuario sin relación con el pedido.
+
+  Además, en `T/pedidos/application/usecase/ConsultaPorRolServiceTest.java`: `ConsultarDetallePedidoService` y `ConsultarHistorialPedidoService` rechazan con `ROL_NO_AUTORIZADO` a un `Actor` con solo ADMINISTRADOR.
 - [ ] T081 [P] [US6] Pruebas de aceptación API en `T/pedidos/api/AuditoriaApiIT.java`, validadas contra el contrato:
   - US6-1…US6-5;
   - el Auditor que registra, modifica, aprueba o anula → 403 `ROL_NO_AUTORIZADO`;
+  - un usuario con solo ADMINISTRADOR → 403 `ROL_NO_AUTORIZADO` en todas las operaciones (el Administrador no tiene facultades en esta feature);
   - SC-003: cada acción (registrar, modificar, enviar, determinar ruta, aprobar, rechazar, anular) deja una entrada con actor, instante, estado origen y destino, y motivo o comentario.
 
 ### Implementation for User Story 6
@@ -499,11 +513,13 @@ SC-007).
   - siembra 10 000 pedidos en todos los estados;
   - 500 pendientes del aprobador que consulta;
   - 500 del Solicitante que consulta;
-  - comprueba que el p95 es menor de 1 s en `consultarBandeja` y `consultarMisPedidos` (SC-008).
+  - comprueba que el p95 es menor de 1 s en `consultarBandeja` y `consultarMisPedidos` (SC-008);
+  - hace 20 llamadas de calentamiento y 200 mediciones por consulta, y calcula el p95 sobre esas mediciones;
+  - el entorno de referencia es el runner `ubuntu-latest` del job `performanceTest`, que publica el resultado como artefacto del CI.
 - [ ] T086 [P] Crear `docs/adr/0002-decisiones-plan-feature-001.md` con las decisiones de arquitectura del plan: organigrama como réplica de solo lectura (R3), `If-Match`/`ETag` (R8), idempotencia (R9) y precedencia de errores (R7)
 - [ ] T087 [P] Actualizar `README.md`: requisitos, build, `docker compose up`, enlace a `quickstart.md` y al contrato
 - [ ] T088 Verificar que `./gradlew build` está en verde: pruebas, JaCoCo ≥ 90 % en domain/application y ≥ 80 % global, ArchUnit, Spotless, Checkstyle y SpotBugs
-- [ ] T089 Verificar que la imagen se construye, que `docker compose up` queda saludable (readiness `UP`) y que Trivy y gitleaks no tienen hallazgos bloqueantes
+- [ ] T089 Verificar que la imagen se construye, que `docker compose up` queda saludable (`/actuator/health/readiness` y `/actuator/health/liveness` responden `UP`) y que Trivy y gitleaks no tienen hallazgos bloqueantes
 - [ ] T090 Ejecutar el recorrido y la tabla de comprobaciones de `specs/001-registro-aprobacion-pedidos/quickstart.md` y corregir las diferencias
 
 ---

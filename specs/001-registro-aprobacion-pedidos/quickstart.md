@@ -55,20 +55,23 @@ R=$(curl -si -X POST $API/pedidos -H "Authorization: Bearer $ANA" \
   -H 'Content-Type: application/json' -H 'Idempotency-Key: demo-001' \
   -d '{"lineas":[{"descripcion":"Laptops","cantidad":4,"precioUnitario":2000.00}]}')
 NUM=$(echo "$R" | sed -n '/^{/p' | jq -r .numero)          # PED-2026-000001, estado BORRADOR
-etag() { curl -sI $API/pedidos/$NUM -H "Authorization: Bearer $1" | grep -i etag | cut -d' ' -f2 | tr -d '\r'; }
+V=$(echo "$R" | sed -n '/^{/p' | jq -r .version)            # versión para If-Match (SC-001: sin GET intermedio)
+# Versión del pedido tal como aparece en la bandeja del aprobador (SC-002: sin GET intermedio)
+version_en_bandeja() { curl -s $API/bandeja -H "Authorization: Bearer $1" | jq -r --arg n "$NUM" '.items[]|select(.numero==$n).version'; }
 
 # Repetir la misma solicitud devuelve el mismo pedido; no se crea otro (FR-005)
 
 # Enviar: queda EN_APROBACION, pendiente del JEFE luis
-curl -s -X POST $API/pedidos/$NUM/envio -H "Authorization: Bearer $ANA" -H "If-Match: $(etag $ANA)" | jq '{estado,nivelPendiente}'
+curl -s -X POST $API/pedidos/$NUM/envio -H "Authorization: Bearer $ANA" -H "If-Match: $V" | jq '{estado,nivelPendiente}'
 
 # Bandeja del Jefe y aprobación con comentario: sigue EN_APROBACION, pendiente del GERENTE
-curl -s $API/bandeja -H "Authorization: Bearer $LUIS" | jq '.items[].numero'
-curl -s -X POST $API/pedidos/$NUM/aprobacion -H "Authorization: Bearer $LUIS" -H "If-Match: $(etag $LUIS)" \
+V=$(version_en_bandeja $LUIS)
+curl -s -X POST $API/pedidos/$NUM/aprobacion -H "Authorization: Bearer $LUIS" -H "If-Match: $V" \
   -H 'Content-Type: application/json' -d '{"comentario":"Presupuesto confirmado"}' | jq '{estado,nivelPendiente}'
 
 # El Gerente aprueba: APROBADO
-curl -s -X POST $API/pedidos/$NUM/aprobacion -H "Authorization: Bearer $MARTA" -H "If-Match: $(etag $MARTA)" | jq .estado
+V=$(version_en_bandeja $MARTA)
+curl -s -X POST $API/pedidos/$NUM/aprobacion -H "Authorization: Bearer $MARTA" -H "If-Match: $V" | jq .estado
 
 # El Auditor ve el historial: REGISTRAR, ENVIAR, DETERMINAR_RUTA, APROBAR (JEFE), APROBAR (GERENTE)
 curl -s $API/pedidos/$NUM/historial -H "Authorization: Bearer $SOFIA" | jq '.items[] | {accion,actor,estadoOrigen,estadoDestino,texto}'

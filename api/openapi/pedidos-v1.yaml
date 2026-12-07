@@ -350,7 +350,8 @@ components:
       in: header
       required: true
       description: |
-        `ETag` del pedido obtenido en la última lectura. Si falta, responde 428. Si no coincide,
+        `ETag` del pedido obtenido en la última lectura (cabecera `ETag` o campo `version` de
+        `Pedido`, `PedidoResumen` o `ItemBandeja`). Si falta, responde 428. Si no coincide,
         responde 409 `PEDIDO_MODIFICADO_CONCURRENTEMENTE`.
       schema:
         type: string
@@ -555,7 +556,7 @@ components:
         nombre: { type: string }
     Pedido:
       type: object
-      required: [numero, estado, creador, lineas, montoTotal, moneda, fechaRegistro]
+      required: [numero, estado, creador, lineas, montoTotal, moneda, fechaRegistro, version]
       properties:
         numero: { type: string }
         estado: { $ref: '#/components/schemas/EstadoPedido' }
@@ -575,23 +576,32 @@ components:
         fechaRegistro: { type: string, format: date-time }
         fechaEnvio: { type: string, format: date-time }
         fechaUltimaAccion: { type: string, format: date-time }
+        version:
+          type: string
+          description: Valor del ETag del pedido; se envía en `If-Match` sin consultar antes el detalle (SC-001, SC-002).
     PedidoResumen:
       type: object
-      required: [numero, estado, montoTotal, fechaRegistro]
+      required: [numero, estado, montoTotal, fechaRegistro, version]
       properties:
         numero: { type: string }
         estado: { $ref: '#/components/schemas/EstadoPedido' }
         montoTotal: { type: number }
         fechaRegistro: { type: string, format: date-time }
+        version:
+          type: string
+          description: Valor del ETag del pedido; se envía en `If-Match` sin consultar antes el detalle (SC-001, SC-002).
     ItemBandeja:
       type: object
-      required: [numero, solicitante, fechaEnvio, montoTotal, nivel]
+      required: [numero, solicitante, fechaEnvio, montoTotal, nivel, version]
       properties:
         numero: { type: string }
         solicitante: { $ref: '#/components/schemas/Usuario' }
         fechaEnvio: { type: string, format: date-time }
         montoTotal: { type: number }
         nivel: { $ref: '#/components/schemas/NivelAprobacion' }
+        version:
+          type: string
+          description: Valor del ETag del pedido; se envía en `If-Match` sin consultar antes el detalle (SC-001, SC-002).
     EntradaHistorial:
       type: object
       required: [accion, actor, instante, estadoDestino]

@@ -77,6 +77,9 @@ Enfoque técnico:
     FR-015; filtro `estado` en "mis pedidos").
   - `Idempotency-Key` obligatoria en `POST /pedidos`, con la semántica documentada (R9).
   - Spectral y `oasdiff` en CI (R16).
+  - `consultarBandeja` y `consultarHistorialPedido` tienen orden fijo y no tienen filtros porque
+    así lo definen FR-015 y FR-017/US6. El contrato lo documenta en cada operación; añadir
+    filtros sería YAGNI (Principio VIII).
 - **G2**: la estrategia de pruebas está más abajo. `/speckit-tasks` debe poner las pruebas de cada
   historia antes de su implementación. Sin H2.
 - **G3**: `jacocoTestCoverageVerification` enlazado a `check`; se excluye el código generado
@@ -271,6 +274,7 @@ técnico `shared`. Los módulos `aprobaciones`, `catalogo` y `usuarios` no se cr
 | Soporte parcial de OpenAPI 3.1 en `swagger-request-validator` | Primera prueba de contrato | Simplificar las construcciones 3.1 del contrato (p. ej. `type: [x, 'null']`) |
 | SpotBugs con bytecode de Java 25 | Primera tarea de análisis estático | Error Prone |
 | Spectral no se pudo ejecutar en local durante el plan (Node antiguo) | Job de CI | — |
+| Un solo usuario de BD anula el `REVOKE` del historial y el `GRANT SELECT` del organigrama | T029 con dos usuarios: `DB_MIGRATION_USER` (Flyway) y `DB_APP_USER` (aplicación) | — (obligatorio) |
 
 ## Observaciones para el negocio (no decididas en el plan)
 

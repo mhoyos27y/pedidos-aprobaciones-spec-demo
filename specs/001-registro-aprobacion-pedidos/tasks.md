@@ -102,12 +102,14 @@ Rutas de cada capa:
   - rol insuficiente → 403 `ROL_NO_AUTORIZADO`;
   - el claim configurable `app.security.roles-claim` se traduce a `Rol`;
   - se propaga o genera `X-Correlation-Id` en la respuesta y en el MDC;
-  - una petición con token, motivo y comentario no deja en los logs (capturados con `OutputCaptureExtension`) el token, la cabecera `Authorization`, el motivo ni el comentario.
+  - una petición con token, motivo y comentario no deja en los logs (capturados con `OutputCaptureExtension`) el token, la cabecera `Authorization`, el motivo ni el comentario;
+  - `T/shared/infrastructure/web/IfMatchSupportTest.java`: el `ETag` de un pedido con versión 3 es `"3"` (con comillas, ETag fuerte); `If-Match: "3"` y `If-Match: 3` se aceptan como versión 3; `If-Match: W/"3"`, `*` o un valor no numérico → 400 `SOLICITUD_INVALIDA`; sin cabecera → 428 `PRECONDICION_REQUERIDA`.
 - [ ] T013 [P] Soporte de pruebas:
   - `T/support/PostgresTestcontainersConfig.java` (PostgreSQL 16 real, sin H2, `@ServiceConnection`);
   - `T/support/JwtTestSupport.java`, con `jwt()` y helpers por rol;
   - `T/contract/OpenApiContractSupport.java`, con `swagger-request-validator-mockmvc` apuntando a `api/openapi/pedidos-v1.yaml`;
-  - `PostgresTestcontainersConfig` crea `DB_APP_USER` con un script de inicialización: Flyway migra con el usuario propietario y la aplicación se conecta con `DB_APP_USER`.
+  - `PostgresTestcontainersConfig` crea `DB_APP_USER` con un script de inicialización: Flyway migra con el usuario propietario y la aplicación se conecta con `DB_APP_USER`;
+  - `T/support/SiembraDatosSupport.java`: `JdbcTemplate` conectado con `DB_MIGRATION_USER` (propietario), solo para preparar datos de prueba en `organigrama` y `pedidos` (insertar o cambiar usuarios, superiores, roles de aprobación y pedidos masivos). La aplicación bajo prueba sigue conectada con `DB_APP_USER`.
 
   **Verificar el riesgo de R14**: el soporte de OpenAPI 3.1. Si falla, simplificar las construcciones 3.1 del contrato sin cambiar su significado.
 
@@ -140,7 +142,7 @@ Rutas de cada capa:
 - [ ] T017 [P] Crear `M/shared/infrastructure/web/ProblemDetailExceptionHandler.java` (`@RestControllerAdvice`) con la traducción de T011, incluido el detalle por campo en `errores[]`
 - [ ] T018 [P] Crear `M/shared/infrastructure/web/CorrelationIdFilter.java` y `M/shared/infrastructure/web/IfMatchSupport.java`:
   - `IfMatchSupport` parsea `If-Match`; si falta, lanza `PRECONDICION_REQUERIDA`.
-  - `IfMatchSupport` genera `ETag` a partir de la versión del pedido.
+  - `IfMatchSupport` genera el `ETag` como `"{version}"` (ETag fuerte, con comillas); el campo `version` de `Pedido`, `PedidoResumen` e `ItemBandeja` lleva exactamente esa misma cadena; al leer `If-Match` acepta el valor con o sin comillas (T012).
 - [ ] T019 Configurar la observabilidad en `R/application.yml` (R17):
   - logs estructurados `logging.structured.format.console: logstash`;
   - `correlationId` en el MDC;
@@ -234,7 +236,7 @@ pedido queda `EN_APROBACION`, pendiente del JEFE `luis`, con su total y sin pode
     - se guarda el historial.
   - `ModificarPedidoServiceTest.java`: una versión esperada distinta de la actual → `PEDIDO_MODIFICADO_CONCURRENTEMENTE`.
   - `EnviarPedidoServiceTest.java`: consulta `OrganigramaPort` y guarda el pedido y el historial en la misma operación.
-- [ ] T029 [P] [US1] Pruebas de integración de adaptadores con Testcontainers:
+- [ ] T029 [P] [US1] Pruebas de integración de adaptadores con Testcontainers. Los datos de organigrama se siembran con `SiembraDatosSupport` (T013):
   - `T/pedidos/infrastructure/persistence/PedidoPersistenceAdapterIT.java`: ida y vuelta del agregado con líneas y flujo; conflicto de `@Version` con dos guardados concurrentes.
   - `NumeroPedidoSequenceAdapterIT.java`: formato `PED-{yyyy}-{nnnnnn}`.
   - `SolicitudRegistroPersistenceAdapterIT.java`: carrera sobre la clave única `(usuario_id, clave)`.
@@ -250,7 +252,7 @@ pedido queda `EN_APROBACION`, pendiente del JEFE `luis`, con su total y sin pode
   - Auditor que registra → 403 `ROL_NO_AUTORIZADO`;
   - 401 sin token en las tres operaciones;
   - SC-001: registrar y enviar usando solo la respuesta de registrar (campo `version` como `If-Match`), sin GET intermedio;
-  - RN-04: después del envío se cambia el superior de `ana` en la réplica; el pedido sigue asignado a `luis` y la bandeja de `luis` lo muestra.
+  - RN-04: después del envío se cambia el superior de `ana` en la réplica con `SiembraDatosSupport`; el pedido sigue asignado a `luis` y la bandeja de `luis` lo muestra.
 
 ### Implementation for User Story 1
 
@@ -324,7 +326,7 @@ queda APROBADO. Otro pedido, rechazado con motivo, queda RECHAZADO (US2-1…US2-
 - [ ] T044 [P] [US2] Pruebas de casos de uso en `T/pedidos/application/usecase/`:
   - `AprobarPedidoServiceTest.java` y `RechazarPedidoServiceTest.java`: rol APROBADOR, versión esperada e historial guardado.
   - `ConsultarBandejaServiceTest.java`: solo los pedidos asignados al actor en el nivel pendiente, sin los propios.
-- [ ] T045 [P] [US2] Pruebas de integración en `T/pedidos/infrastructure/persistence/BandejaQueryIT.java` y `T/pedidos/infrastructure/persistence/ConcurrenciaDecisionIT.java`:
+- [ ] T045 [P] [US2] Pruebas de integración en `T/pedidos/infrastructure/persistence/BandejaQueryIT.java` y `T/pedidos/infrastructure/persistence/ConcurrenciaDecisionIT.java`. Los pedidos y el organigrama se siembran con `SiembraDatosSupport`:
   - bandeja: orden por `fecha_envio` ascendente; columnas número, solicitante (nombre de `organigrama.usuario`), fecha de envío, total y nivel; lista vacía si no hay pedidos; paginación `page`/`size` con "máximo 100";
   - concurrencia: dos aprobaciones simultáneas del mismo nivel → una prospera y la otra recibe `PEDIDO_MODIFICADO_CONCURRENTEMENTE` (SC-006).
 - [ ] T046 [P] [US2] Pruebas de aceptación API en `T/pedidos/api/AprobacionJefeApiIT.java`, validadas contra el contrato:
@@ -374,7 +376,7 @@ Gerente nunca actúa antes del Jefe ni en su lugar.
   - otro Gerente → `APROBADOR_NO_ASIGNADO` (US3-7);
   - un usuario solo Jefe sobre el nivel Gerente → `APROBADOR_NO_ASIGNADO` (US3-9);
   - ningún pedido de monto alto llega a APROBADO sin las dos aprobaciones (SC-005).
-- [ ] T056 [P] [US3] Pruebas de integración en `T/pedidos/infrastructure/persistence/BandejaDosNivelesQueryIT.java`: un usuario Jefe y Gerente ve una sola bandeja con ambos niveles, ordenada por fecha de envío y con el `nivel` de cada pedido (US3-8). Un pedido pendiente de Jefe no aparece al Gerente.
+- [ ] T056 [P] [US3] Pruebas de integración en `T/pedidos/infrastructure/persistence/BandejaDosNivelesQueryIT.java`: un usuario Jefe y Gerente ve una sola bandeja con ambos niveles, ordenada por fecha de envío y con el `nivel` de cada pedido (US3-8). Un pedido pendiente de Jefe no aparece al Gerente. El usuario con roles JEFE y GERENTE se siembra con `SiembraDatosSupport`.
 - [ ] T057 [P] [US3] Pruebas de aceptación API en `T/pedidos/api/AprobacionGerenteApiIT.java`, validadas contra el contrato: US3-1…US3-9 con `ana`, `luis` y `marta`, más la frontera 5 000.00/5 000.01; 401 sin token y 403 `ROL_NO_AUTORIZADO` sin rol APROBADOR en `aprobarPedido` y `rechazarPedido` sobre el nivel GERENTE
 
 ### Implementation for User Story 3
@@ -510,7 +512,7 @@ SC-007).
 **Purpose**: rendimiento, documentación y verificación final (Definition of Done de la constitución).
 
 - [ ] T085 [P] Prueba de rendimiento en `T/performance/RendimientoConsultasIT.java` (`@Tag("rendimiento")`, Testcontainers):
-  - siembra 10 000 pedidos en todos los estados;
+  - siembra 10 000 pedidos en todos los estados con `SiembraDatosSupport` (inserción por lotes);
   - 500 pendientes del aprobador que consulta;
   - 500 del Solicitante que consulta;
   - comprueba que el p95 es menor de 1 s en `consultarBandeja` y `consultarMisPedidos` (SC-008);

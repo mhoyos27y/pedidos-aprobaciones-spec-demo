@@ -10,66 +10,78 @@
 
 ## Completitud
 
-- [ ] CHK001 ¿Están definidos los niveles de aprobación para todos los rangos de monto (hasta S/ 5 000.00, de S/ 5 000.01 a S/ 50 000.00 y más de S/ 50 000.00), sin huecos ni solapamientos? [Completitud, Spec §RN-05, §RN-13]
-- [ ] CHK002 ¿Se especifica qué ocurre con la aprobación ya otorgada por el Jefe cuando el Gerente rechaza el pedido, y cómo queda en el historial? [Completitud, Spec §FR-011, §FR-017]
-- [ ] CHK003 ¿Se define quién puede anular, en qué estados y con qué requisitos (motivo y su longitud), incluido el caso posterior a la aprobación del Jefe? [Completitud, Spec §FR-013, §RN-09]
-- [ ] CHK004 ¿Están enumerados los datos mínimos de cada registro del historial para todas las acciones, incluida la modificación de líneas (qué cambió y sus valores previos)? [Completitud, Spec §FR-017, Gap]
-- [ ] CHK005 ¿Se define el resultado esperado para cada combinación de acciones concurrentes (aprobar/rechazar frente a anular, dos aprobadores a la vez, modificar frente a enviar)? [Completitud, Spec §RN-10]
-- [ ] CHK006 ¿Se especifican las facultades del rol Administrador en esta feature, o se declara explícitamente que no tiene ninguna? [Completitud, Spec §Key Entities, Gap]
-- [ ] CHK007 ¿Se define qué sucede con un pedido EN_APROBACION cuyo aprobador asignado deja de estar disponible (baja, pérdida del rol), dado que la reasignación está fuera de alcance? [Completitud, Spec §RN-07, §Fuera de alcance, Gap]
-- [ ] CHK008 ¿Se especifica si el aprobador puede seguir viendo el detalle de un pedido después de decidir sobre él, o la restricción de FR-021 a "los pendientes de su bandeja" es intencional? [Completitud, Spec §FR-021]
+- [x] CHK001 ¿Están definidos los niveles de aprobación para todos los rangos de monto (hasta S/ 5 000.00, de S/ 5 000.01 a S/ 50 000.00 y más de S/ 50 000.00), sin huecos ni solapamientos? [Completitud, Spec §RN-05, §RN-13]
+- [x] CHK002 ¿Se especifica qué ocurre con la aprobación ya otorgada por el Jefe cuando el Gerente rechaza el pedido, y cómo queda en el historial? [Completitud, Spec §FR-011, §FR-017]
+- [x] CHK003 ¿Se define quién puede anular, en qué estados y con qué requisitos (motivo y su longitud), incluido el caso posterior a la aprobación del Jefe? [Completitud, Spec §FR-013, §RN-09]
+- [x] CHK004 ¿Están enumerados los datos mínimos de cada registro del historial para todas las acciones, incluida la modificación de líneas (qué cambió y sus valores previos)? [Completitud, Spec §FR-017, Gap]
+- [x] CHK005 ¿Se define el resultado esperado para cada combinación de acciones concurrentes (aprobar/rechazar frente a anular, dos aprobadores a la vez, modificar frente a enviar)? [Completitud, Spec §RN-10]
+- [x] CHK006 ¿Se especifican las facultades del rol Administrador en esta feature, o se declara explícitamente que no tiene ninguna? [Completitud, Spec §Key Entities, Gap]
+- [x] CHK007 ¿Se define qué sucede con un pedido EN_APROBACION cuyo aprobador asignado deja de estar disponible (baja, pérdida del rol), dado que la reasignación está fuera de alcance? [Completitud, Spec §RN-07, §Fuera de alcance, Gap]
+- [x] CHK008 ¿Se especifica si el aprobador puede seguir viendo el detalle de un pedido después de decidir sobre él, o la restricción de FR-021 a "los pendientes de su bandeja" es intencional? [Completitud, Spec §FR-021]
 
 ## Claridad
 
-- [ ] CHK009 ¿Queda explícito en todas las menciones que el umbral de S/ 5 000.00 es inclusivo para el Jefe (≤) y que el Gerente aplica solo desde S/ 5 000.01? [Claridad, Spec §RN-05]
-- [ ] CHK010 ¿Queda explícito que el monto máximo de S/ 50 000.00 es inclusivo y en qué momentos se valida (registrar, modificar, enviar)? [Claridad, Spec §RN-13, §FR-006]
-- [ ] CHK011 ¿Están definidas sin ambigüedad la precisión decimal del precio, el tratamiento de los ceros finales y la ausencia de redondeo? [Claridad, Spec §RN-12]
-- [ ] CHK012 ¿Se precisa si la precisión de dos decimales del monto total y de los subtotales se garantiza por construcción o requiere una regla de redondeo propia? [Claridad, Spec §FR-002, §Assumptions]
-- [ ] CHK013 ¿Están cuantificadas las longitudes de motivo (10–500) y comentario (≤ 500), y se aclara que se miden sin espacios iniciales ni finales? [Claridad, Spec §RN-09]
-- [ ] CHK014 ¿Se aclara si la regla de espacios iniciales y finales también aplica a la descripción de la línea (3 a 200 caracteres)? [Claridad, Spec §RN-12, Ambiguity]
-- [ ] CHK015 ¿Se define qué cuenta como "la misma solicitud de registro repetida por error", de modo que pueda distinguirse de dos pedidos idénticos legítimos? [Claridad, Spec §FR-005, Ambiguity]
-- [ ] CHK016 ¿Están los criterios de rendimiento expresados con números verificables (percentil, tiempo, volumen y composición del conjunto de datos) para la bandeja y para "mis pedidos" por separado? [Claridad, Spec §SC-008]
-- [ ] CHK017 ¿Se define la composición del conjunto de datos para medir "mis pedidos" (cuántos de los 10 000 pertenecen al Solicitante que consulta), como sí se hace para la bandeja? [Claridad, Spec §SC-008, Gap]
-- [ ] CHK018 ¿Está definido "línea jerárquica ascendente" con precisión suficiente para determinar sin ambigüedad el Jefe y el Gerente asignados? [Claridad, Spec §RN-07]
+- [x] CHK009 ¿Queda explícito en todas las menciones que el umbral de S/ 5 000.00 es inclusivo para el Jefe (≤) y que el Gerente aplica solo desde S/ 5 000.01? [Claridad, Spec §RN-05]
+- [x] CHK010 ¿Queda explícito que el monto máximo de S/ 50 000.00 es inclusivo y en qué momentos se valida (registrar, modificar, enviar)? [Claridad, Spec §RN-13, §FR-006]
+- [x] CHK011 ¿Están definidas sin ambigüedad la precisión decimal del precio, el tratamiento de los ceros finales y la ausencia de redondeo? [Claridad, Spec §RN-12]
+- [x] CHK012 ¿Se precisa si la precisión de dos decimales del monto total y de los subtotales se garantiza por construcción o requiere una regla de redondeo propia? [Claridad, Spec §FR-002, §Assumptions]
+- [x] CHK013 ¿Están cuantificadas las longitudes de motivo (10–500) y comentario (≤ 500), y se aclara que se miden sin espacios iniciales ni finales? [Claridad, Spec §RN-09]
+- [x] CHK014 ¿Se aclara si la regla de espacios iniciales y finales también aplica a la descripción de la línea (3 a 200 caracteres)? [Claridad, Spec §RN-12, Ambiguity]
+- [x] CHK015 ¿Se define qué cuenta como "la misma solicitud de registro repetida por error", de modo que pueda distinguirse de dos pedidos idénticos legítimos? [Claridad, Spec §FR-005, Ambiguity]
+- [x] CHK016 ¿Están los criterios de rendimiento expresados con números verificables (percentil, tiempo, volumen y composición del conjunto de datos) para la bandeja y para "mis pedidos" por separado? [Claridad, Spec §SC-008]
+- [x] CHK017 ¿Se define la composición del conjunto de datos para medir "mis pedidos" (cuántos de los 10 000 pertenecen al Solicitante que consulta), como sí se hace para la bandeja? [Claridad, Spec §SC-008, Gap]
+- [x] CHK018 ¿Está definido "línea jerárquica ascendente" con precisión suficiente para determinar sin ambigüedad el Jefe y el Gerente asignados? [Claridad, Spec §RN-07]
 
 ## Consistencia
 
-- [ ] CHK019 ¿Es la máquina de estados (diagrama y tabla de transiciones) coherente con los requisitos FR-006, FR-007, FR-011 y FR-013, sin transiciones descritas en un lugar y ausentes en otro? [Consistencia, Spec §Diagrama de estados, §Transiciones de estado]
-- [ ] CHK020 ¿Se aclara si un envío rechazado por RN-11, RN-12 o RN-13 llega a pasar por ENVIADO, de forma coherente con el diagrama y con el historial (FR-017)? [Consistencia, Spec §RN-11, §Diagrama de estados, Ambiguity]
-- [ ] CHK021 ¿Se usan los mismos nombres de roles (Solicitante, Jefe, Gerente, Auditor, Administrador) en historias, transiciones, entidades y supuestos? [Consistencia, Spec §User Stories, §Key Entities]
-- [ ] CHK022 ¿Es el monto máximo el mismo en reglas, casos límite, escenarios, entidades y criterios de éxito? [Consistencia, Spec §RN-13, §Edge Cases, §US1, §Key Entities, §SC-009]
-- [ ] CHK023 ¿Es coherente el vocabulario de estados con la constitución en todas las secciones (EN_APROBACION, CANCELADO), sin restos de sinónimos como "pendiente de aprobación" o "anulado" fuera de la correspondencia declarada? [Consistencia, Spec §Assumptions, Constitución §V]
-- [ ] CHK024 ¿Son coherentes FR-020, FR-021 y el escenario 3 de la US6 sobre quién puede ver el historial y el detalle de un pedido ajeno? [Consistencia, Spec §FR-020, §FR-021, §US6]
-- [ ] CHK025 ¿Tiene cada código de error de negocio una regla de origen y, a la inversa, cada regla que rechaza una operación tiene un código asignado? [Consistencia, Spec §Reglas de negocio y errores]
-- [ ] CHK026 ¿Aporta RN-04 (monto al momento del envío) algo verificable, dado que un pedido enviado ya no puede modificarse (RN-02)? [Consistencia, Spec §RN-04, §RN-02]
+- [x] CHK019 ¿Es la máquina de estados (diagrama y tabla de transiciones) coherente con los requisitos FR-006, FR-007, FR-011 y FR-013, sin transiciones descritas en un lugar y ausentes en otro? [Consistencia, Spec §Diagrama de estados, §Transiciones de estado]
+- [x] CHK020 ¿Se aclara si un envío rechazado por RN-11, RN-12 o RN-13 llega a pasar por ENVIADO, de forma coherente con el diagrama y con el historial (FR-017)? [Consistencia, Spec §RN-11, §Diagrama de estados, Ambiguity]
+- [x] CHK021 ¿Se usan los mismos nombres de roles (Solicitante, Jefe, Gerente, Auditor, Administrador) en historias, transiciones, entidades y supuestos? [Consistencia, Spec §User Stories, §Key Entities]
+- [x] CHK022 ¿Es el monto máximo el mismo en reglas, casos límite, escenarios, entidades y criterios de éxito? [Consistencia, Spec §RN-13, §Edge Cases, §US1, §Key Entities, §SC-009]
+- [x] CHK023 ¿Es coherente el vocabulario de estados con la constitución en todas las secciones (EN_APROBACION, CANCELADO), sin restos de sinónimos como "pendiente de aprobación" o "anulado" fuera de la correspondencia declarada? [Consistencia, Spec §Assumptions, Constitución §V]
+- [x] CHK024 ¿Son coherentes FR-020, FR-021 y el escenario 3 de la US6 sobre quién puede ver el historial y el detalle de un pedido ajeno? [Consistencia, Spec §FR-020, §FR-021, §US6]
+- [x] CHK025 ¿Tiene cada código de error de negocio una regla de origen y, a la inversa, cada regla que rechaza una operación tiene un código asignado? [Consistencia, Spec §Reglas de negocio y errores]
+- [x] CHK026 ¿Aporta RN-04 (monto al momento del envío) algo verificable, dado que un pedido enviado ya no puede modificarse (RN-02)? [Consistencia, Spec §RN-04, §RN-02]
 
 ## Cobertura de escenarios
 
-- [ ] CHK027 ¿Hay escenarios de aceptación para ambos lados de la frontera del umbral (S/ 5 000.00 y S/ 5 000.01)? [Cobertura, Spec §US3]
-- [ ] CHK028 ¿Hay escenarios para ambos lados de la frontera del monto máximo (S/ 50 000.00 y S/ 50 000.01), tanto al registrar como al modificar? [Cobertura, Spec §US1]
-- [ ] CHK029 ¿Cubren los escenarios la segregación de funciones en ambos niveles (Jefe y Gerente creadores) y el caso en que el creador tiene varios roles? [Cobertura, Spec §RN-06, §US2, §US3]
-- [ ] CHK030 ¿Hay requisitos o escenarios para todas las acciones sobre estados finales (modificar, enviar, aprobar, rechazar y anular un pedido APROBADO, RECHAZADO o CANCELADO)? [Cobertura, Spec §RN-08, §Edge Cases]
-- [ ] CHK031 ¿Están cubiertas las fronteras de cantidad de líneas (1/50 aceptadas, 0/51 rechazadas) y de cantidad por línea (1/9 999 frente a 0/10 000)? [Cobertura, Spec §RN-01, §RN-12]
-- [ ] CHK032 ¿Están cubiertas las fronteras de longitud de motivo (9/10 y 500/501) tanto en el rechazo como en la anulación? [Cobertura, Spec §RN-09, §US2, §US4]
-- [ ] CHK033 ¿Existen escenarios para un Gerente que intenta aprobar el nivel Jefe y para un Jefe que intenta aprobar el nivel Gerente? [Cobertura, Spec §RN-07, Gap]
-- [ ] CHK034 ¿Se cubre el caso de pedidos con aprobadores asignados cuando cambia el organigrama tras el envío? [Cobertura, Spec §Edge Cases]
+- [x] CHK027 ¿Hay escenarios de aceptación para ambos lados de la frontera del umbral (S/ 5 000.00 y S/ 5 000.01)? [Cobertura, Spec §US3]
+- [x] CHK028 ¿Hay escenarios para ambos lados de la frontera del monto máximo (S/ 50 000.00 y S/ 50 000.01), tanto al registrar como al modificar? [Cobertura, Spec §US1]
+- [x] CHK029 ¿Cubren los escenarios la segregación de funciones en ambos niveles (Jefe y Gerente creadores) y el caso en que el creador tiene varios roles? [Cobertura, Spec §RN-06, §US2, §US3]
+- [x] CHK030 ¿Hay requisitos o escenarios para todas las acciones sobre estados finales (modificar, enviar, aprobar, rechazar y anular un pedido APROBADO, RECHAZADO o CANCELADO)? [Cobertura, Spec §RN-08, §Edge Cases]
+- [x] CHK031 ¿Están cubiertas las fronteras de cantidad de líneas (1/50 aceptadas, 0/51 rechazadas) y de cantidad por línea (1/9 999 frente a 0/10 000)? [Cobertura, Spec §RN-01, §RN-12]
+- [x] CHK032 ¿Están cubiertas las fronteras de longitud de motivo (9/10 y 500/501) tanto en el rechazo como en la anulación? [Cobertura, Spec §RN-09, §US2, §US4]
+- [x] CHK033 ¿Existen escenarios para un Gerente que intenta aprobar el nivel Jefe y para un Jefe que intenta aprobar el nivel Gerente? [Cobertura, Spec §RN-07, Gap]
+- [x] CHK034 ¿Se cubre el caso de pedidos con aprobadores asignados cuando cambia el organigrama tras el envío? [Cobertura, Spec §Edge Cases]
 
 ## Separación negocio / técnica
 
-- [ ] CHK035 ¿Está la spec libre de nombres de tecnologías, formatos o componentes, y los términos "servicio", "operaciones", "paginadas" y "UTC" se usan solo como necesidad de negocio y no como solución? [Separación, Spec §SC-001, §SC-002, §FR-014, §FR-017]
-- [ ] CHK036 ¿Están los supuestos con implicación técnica (origen de identidad y organigrama, reintentos por fallo de conexión) marcados como supuestos y no como requisitos de solución? [Separación, Spec §Assumptions, §Edge Cases]
-- [ ] CHK037 ¿Se expresan los códigos de error de negocio como conceptos del negocio, sin acoplarlos a un mecanismo concreto de respuesta? [Separación, Spec §Reglas de negocio y errores]
+- [x] CHK035 ¿Está la spec libre de nombres de tecnologías, formatos o componentes, y los términos "servicio", "operaciones", "paginadas" y "UTC" se usan solo como necesidad de negocio y no como solución? [Separación, Spec §SC-001, §SC-002, §FR-014, §FR-017]
+- [x] CHK036 ¿Están los supuestos con implicación técnica (origen de identidad y organigrama, reintentos por fallo de conexión) marcados como supuestos y no como requisitos de solución? [Separación, Spec §Assumptions, §Edge Cases]
+- [x] CHK037 ¿Se expresan los códigos de error de negocio como conceptos del negocio, sin acoplarlos a un mecanismo concreto de respuesta? [Separación, Spec §Reglas de negocio y errores]
 
 ## Cierre de clarificaciones y dependencias
 
-- [ ] CHK038 ¿Quedan cero marcadores [NEEDS CLARIFICATION] en la spec? [Cierre de clarificaciones]
-- [ ] CHK039 ¿Está cada decisión de la sesión de clarificación reflejada en las reglas, escenarios y criterios afectados, y no solo listada en la sección Clarifications? [Cierre de clarificaciones, Spec §Clarifications]
-- [ ] CHK040 ¿Es la spec autocontenida, o depende de identificadores externos (D1–D27) cuyo documento de origen debería versionarse o citarse de forma estable? [Trazabilidad, Spec §Clarifications, Dependency]
-- [ ] CHK041 ¿Está documentada como dependencia la enmienda de la constitución para el rol AUDITOR, con su efecto si no se aprueba? [Dependencia, Spec §Assumptions, Constitución §VI]
-- [ ] CHK042 ¿Siguen los identificadores de requisitos un orden y una numeración estables (p. ej. FR-019 ubicado entre FR-015 y FR-016) que faciliten la trazabilidad? [Trazabilidad, Spec §Functional Requirements]
+- [x] CHK038 ¿Quedan cero marcadores [NEEDS CLARIFICATION] en la spec? [Cierre de clarificaciones]
+- [x] CHK039 ¿Está cada decisión de la sesión de clarificación reflejada en las reglas, escenarios y criterios afectados, y no solo listada en la sección Clarifications? [Cierre de clarificaciones, Spec §Clarifications]
+- [x] CHK040 ¿Es la spec autocontenida, o depende de identificadores externos (D1–D27) cuyo documento de origen debería versionarse o citarse de forma estable? [Trazabilidad, Spec §Clarifications, Dependency]
+- [x] CHK041 ¿Está documentada como dependencia la enmienda de la constitución para el rol AUDITOR, con su efecto si no se aprueba? [Dependencia, Spec §Assumptions, Constitución §VI]
+- [x] CHK042 ¿Siguen los identificadores de requisitos un orden y una numeración estables (p. ej. FR-019 ubicado entre FR-015 y FR-016) que faciliten la trazabilidad? [Trazabilidad, Spec §Functional Requirements]
 
 ## Notes
 
 - Mark items `[x]` only after review confirms the requirement-quality criterion is satisfied
 - Leave items unchecked when they still require clarification, correction, or reviewer evaluation
 - `/speckit-implement` lee el estado de esta checklist pero no modifica sus marcadores.
+
+## Revisión (2026-12-06)
+
+- Resultado: 42/42 ítems satisfechos. En la primera pasada 36 se cumplían y 6 requirieron cambios en la spec.
+- CHK008: el aprobador ve el detalle y el historial también después de decidir (FR-020, FR-021, US6-3, nuevo US6-5).
+- CHK025: RN-03 aclara que la moneda es implícita (soles); no rechaza operaciones ni requiere código de error.
+- CHK031: se agregan las fronteras aceptadas de cantidad (1 / 9 999) y descripción (3 / 200) en US1-7 y Edge Cases.
+- CHK032: US2-4 indica que un rechazo con 10 o 500 caracteres se acepta.
+- CHK040: se quitan las referencias D1–D27 de SC-001, SC-008, Assumptions y Fuera de alcance; quedan solo en Clarifications como trazabilidad histórica.
+- CHK042: se mantienen los identificadores FR (estables y agrupados por tema); no se renumeran para no romper la trazabilidad.
+- Pendiente para el plan: precedencia entre APROBACION_AUTOAPROBACION_PROHIBIDA y APROBADOR_NO_ASIGNADO (US3-4), ya que por RN-07 el creador nunca queda asignado.
+- CHK041 (seguimiento): la dependencia quedó resuelta con la constitución v1.1.0 (ADR 0001); se retira el plan B de Assumptions → Roles.

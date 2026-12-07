@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-16
 
-**Status**: Draft
+**Status**: Approved
 
 **Input**: User description: "Especifica la feature usando como entrada @docs/prompts/features/001-registro-aprobacion-pedidos/01-specify.md"
 
@@ -18,7 +18,7 @@ Fuente de decisiones: `docs/prompts/features/001-registro-aprobacion-pedidos/02-
 - Q: Con el modelo de organigrama, ¿quién aprueba el nivel Jefe si el jefe directo del Solicitante no tiene rol de Jefe? → A: El nivel Jefe se asigna a la primera persona con rol Jefe en la línea jerárquica ascendente del Solicitante, y el nivel Gerente a la primera con rol Gerente por encima de ese Jefe; si falta alguno, el pedido no puede enviarse (RN-11). Cada nivel solo lo aprueba su rol (D3).
 - Q: Sin interfaz en esta feature (D25), ¿qué se hace con SC-002 (aprobador decide en menos de 1 minuto)? → A: La medición de 1 minuto se traslada a la feature de interfaz; aquí, el aprobador consulta su bandeja y decide sobre un pedido en 2 operaciones (mismo criterio que D26 para SC-001).
 - Q: ¿"Mis pedidos" debe cumplir la misma meta de rapidez que la bandeja? → A: Sí; el 95 % de las consultas de bandeja y de "mis pedidos" responde en menos de 1 segundo con 10 000 pedidos registrados en todos los estados (D10, D18, D20).
-- Q: ¿El Auditor es un rol propio o una facultad de un rol existente? → A: Rol propio AUDITOR, de solo consulta. Requiere una enmienda MENOR de la constitución (Principio VI), que queda como dependencia fuera de esta spec.
+- Q: ¿El Auditor es un rol propio o una facultad de un rol existente? → A: Rol propio AUDITOR, de solo consulta. Requiere una enmienda MENOR de la constitución (Principio VI), resuelta en la constitución v1.1.0 (ADR 0001).
 
 Decisiones del registro aplicadas sin pregunta (coinciden con la spec o la completan):
 
@@ -49,6 +49,9 @@ Decisiones de la revisión de `checklists/flujo-aprobacion.md` (2026-11-17):
 - Q: ¿Qué guarda el historial de una modificación? → A: Las líneas y el monto total antes y después del cambio (CHK004).
 - Q: ¿Con qué volumen se mide "mis pedidos"? → A: Con un Solicitante que tiene 500 de los 10 000 pedidos (CHK017).
 - Q: ¿Puede el aprobador asignado ver el historial de los pedidos de su bandeja? → A: Sí, para que el Gerente vea la decisión y el comentario del Jefe.
+- Q: ¿El aprobador sigue viendo el detalle y el historial de un pedido después de decidir sobre él? → A: Sí; los ve mientras lo tiene pendiente y después de haber decidido sobre él (CHK008, FR-020, FR-021).
+- Q: ¿Qué error produce una moneda distinta del sol? → A: Ninguno; el pedido no indica moneda y todo se expresa en soles por definición (CHK025, RN-03).
+- Q: ¿Se renumeran los requisitos funcionales? → A: No; los identificadores son estables y se agrupan por tema, aunque no queden en orden numérico (CHK042).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -86,7 +89,8 @@ lo envía y comprueba que el pedido está en aprobación, con su monto total y s
    **Entonces** el sistema lo impide (RN-01).
 7. **Dado** una línea con datos fuera de rango (cantidad 0 o 10 000, cantidad no entera,
    descripción de 2 o de 201 caracteres, precio 0 o negativo), **Cuando** el Solicitante intenta
-   guardarla, **Entonces** el sistema la rechaza indicando el dato inválido (RN-12).
+   guardarla, **Entonces** el sistema la rechaza indicando el dato inválido; una cantidad de 1 o de
+   9 999 y una descripción de 3 o de 200 caracteres se aceptan (RN-12).
 8. **Dado** un precio unitario de 10.555, **Cuando** el Solicitante intenta guardarlo,
    **Entonces** el sistema lo rechaza sin redondear; un precio de 10.500 se acepta como 10.50
    (RN-12).
@@ -128,7 +132,8 @@ RECHAZADO.
 3. **Dado** un pedido pendiente de Jefe, **Cuando** el Jefe lo rechaza con un motivo de entre 10
    y 500 caracteres, **Entonces** el pedido pasa a RECHAZADO y el motivo queda registrado.
 4. **Dado** un pedido pendiente de Jefe, **Cuando** el Jefe intenta rechazarlo sin motivo, con
-   solo espacios, con 9 caracteres o con 501, **Entonces** el sistema lo impide (RN-09).
+   solo espacios, con 9 caracteres o con 501, **Entonces** el sistema lo impide; con 10 o con 500
+   caracteres, el rechazo se acepta (RN-09).
 5. **Dado** un pedido creado por un usuario que también es Jefe, **Cuando** ese mismo usuario
    intenta aprobarlo, **Entonces** el sistema lo impide (nadie aprueba su propio pedido) y el
    pedido no aparece en su bandeja; el pedido se asigna al siguiente Jefe de su línea
@@ -262,12 +267,15 @@ de Gerente, el Auditor ve todos los eventos en orden cronológico con todos sus 
    estado destino y motivo o comentario (si lo hubo).
 2. **Dado** un Auditor, **Cuando** intenta registrar, modificar, aprobar o anular un pedido,
    **Entonces** el sistema lo impide (el rol solo consulta).
-3. **Dado** un usuario que no es Auditor, ni el Solicitante del pedido, ni su aprobador asignado
-   con el pedido pendiente en su bandeja, **Cuando** intenta ver su historial, **Entonces** el
-   sistema lo impide.
+3. **Dado** un usuario que no es Auditor, ni el Solicitante del pedido, ni un aprobador asignado
+   que lo tenga pendiente en su bandeja o ya haya decidido sobre él, **Cuando** intenta ver su
+   historial, **Entonces** el sistema lo impide.
 4. **Dado** un pedido de monto alto aprobado por el Jefe con un comentario, **Cuando** el
    Gerente asignado consulta su historial, **Entonces** ve la aprobación y el comentario del
    Jefe.
+5. **Dado** un pedido de monto alto que el Jefe ya aprobó y está pendiente de Gerente,
+   **Cuando** ese Jefe consulta su detalle o su historial, **Entonces** los ve, aunque el pedido ya
+   no esté en su bandeja.
 
 ---
 
@@ -307,6 +315,8 @@ stateDiagram-v2
 - **Monto máximo**: un total de S/ 50 000.00 se acepta; uno de S/ 50 000.01 se rechaza al
   registrar o modificar (RN-13).
 - **Límites de líneas**: 1 y 50 líneas se aceptan; 0 y 51 se rechazan (RN-01).
+- **Límites de cada línea**: cantidad 1 y 9 999 se aceptan, 0 y 10 000 se rechazan; descripción de
+  3 y 200 caracteres se acepta, de 2 y 201 se rechaza (RN-12).
 - **Precisión del precio**: 10.500 se acepta como 10.50; 10.555 se rechaza; nunca se redondea
   (RN-12).
 - **Textos con espacios**: un motivo o comentario se mide sin espacios iniciales ni finales; un
@@ -381,10 +391,11 @@ stateDiagram-v2
 - **FR-016**: El sistema DEBE permitir al Auditor consultar cualquier pedido y su historial
   completo, sin poder modificarlo ni ejecutar ninguna otra acción.
 - **FR-020**: El sistema DEBE permitir consultar el historial de un pedido solo a su
-  Solicitante, a su aprobador asignado mientras el pedido está pendiente en su bandeja y al
-  Auditor.
+  Solicitante, a sus aprobadores asignados mientras el pedido está pendiente en su bandeja o
+  después de haber decidido sobre él, y al Auditor.
 - **FR-021**: El sistema DEBE mostrar el detalle de un pedido, con sus líneas, solo a su
-  Solicitante, al Jefe o Gerente que lo tiene pendiente en su bandeja y al Auditor.
+  Solicitante, al Jefe o Gerente asignado que lo tiene pendiente en su bandeja o ya decidió sobre
+  él, y al Auditor.
 
 **Trazabilidad**
 
@@ -398,7 +409,8 @@ stateDiagram-v2
 
 - **RN-01**: Un pedido tiene entre 1 y 50 líneas en todo momento.
 - **RN-02**: Solo un pedido en BORRADOR puede modificarse, y solo por su creador.
-- **RN-03**: Todos los montos están en soles (PEN), sin conversión; no se admiten otras monedas.
+- **RN-03**: Todos los montos se expresan en soles (PEN) por definición: el pedido no indica
+  moneda y no hay conversión, por lo que esta regla no rechaza ninguna operación.
 - **RN-04**: La ruta de aprobación (RN-05) y los aprobadores asignados (RN-07) se fijan al
   enviar el pedido y no se recalculan después, aunque cambie el organigrama.
 - **RN-05**: Un pedido requiere aprobación de Jefe; requiere además aprobación de Gerente si su
@@ -491,7 +503,7 @@ stateDiagram-v2
 
 - **SC-001**: Un Solicitante registra y envía un pedido en 2 operaciones del servicio
   (registrar y enviar). La medición con usuarios (90 % en menos de 3 minutos) pertenece a la
-  feature de interfaz (D26).
+  feature de interfaz.
 - **SC-002**: Un aprobador consulta su bandeja y decide sobre un pedido en 2 operaciones del
   servicio. La medición con usuarios (menos de 1 minuto) pertenece a la feature de interfaz.
 - **SC-003**: El 100 % de las acciones sobre pedidos queda registrado en el historial con actor,
@@ -506,7 +518,7 @@ stateDiagram-v2
 - **SC-008**: El 95 % de las consultas de bandeja y de "mis pedidos" responde en menos de
   1 segundo con 10 000 pedidos registrados en todos los estados; para la bandeja, 500 de ellos
   están pendientes del aprobador que consulta, y para "mis pedidos", 500 pertenecen al
-  Solicitante que consulta (D10, D18, D20).
+  Solicitante que consulta.
 - **SC-009**: El 100 % de los registros o modificaciones que violan RN-01, RN-12 o RN-13 se
   rechaza sin alterar el pedido, incluidos los valores frontera (1/50 líneas, S/ 50 000.00 /
   S/ 50 000.01, 10.500 / 10.555).
@@ -518,17 +530,15 @@ stateDiagram-v2
   superó las validaciones de FR-006, el sistema fija de inmediato la ruta de aprobación y deja el
   pedido EN_APROBACION; ambos pasos quedan en el historial.
 - **Roles**: Jefe y Gerente son aprobadores de nivel 1 y nivel 2 (rol APROBADOR de la
-  constitución). AUDITOR es un rol propio de solo consulta; su incorporación a la constitución
-  (enmienda MENOR del Principio VI) es una dependencia previa al plan. Si la enmienda no se
-  aprueba, el AUDITOR pasa a ser una facultad de solo consulta del ADMINISTRADOR, con los mismos
-  requisitos de esta spec. El Administrador no tiene facultades en esta feature. Un usuario puede
-  tener varios roles (p. ej. un Jefe también registra pedidos como Solicitante).
+  constitución). AUDITOR es un rol propio de solo consulta, definido en el Principio VI de la
+  constitución v1.1.0 (ADR 0001). El Administrador no tiene facultades en esta feature. Un
+  usuario puede tener varios roles (p. ej. un Jefe también registra pedidos como Solicitante).
 - **Limitación conocida**: si el aprobador asignado se da de baja o pierde su rol, el pedido
   queda pendiente hasta que se resuelva fuera del sistema; la reasignación está fuera de alcance.
 - **Montos**: todo en soles (PEN), con dos decimales; como la cantidad es entera y el precio
   tiene hasta dos decimales, subtotales y total son exactos y no requieren redondeo.
 - **Alcance del servicio**: la feature entrega solo el servicio; los textos para listas vacías
-  y los mensajes al usuario los muestra el cliente (D25, D27).
+  y los mensajes al usuario los muestra el cliente.
 - **Identidad y organigrama**: los usuarios, sus roles y su superior inmediato provienen del
   mecanismo de identidad corporativo existente; esta feature los consulta, pero no los
   administra ni gestiona altas de usuarios.
@@ -547,4 +557,4 @@ stateDiagram-v2
 - Integración con ERP u otros sistemas externos.
 - Monedas distintas al sol, catálogo de productos y presupuestos por área.
 - Configuración de flujos de aprobación por el usuario (niveles y umbrales distintos a RN-05).
-- Políticas de depuración o archivo del historial (cualquier cambio requiere un CR, D16).
+- Políticas de depuración o archivo del historial (cualquier cambio requiere un CR).

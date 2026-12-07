@@ -1,0 +1,16 @@
+# Perfil de pruebas: los JWT se simulan con spring-security-test (jwt()); el decodificador
+# necesita una URI configurada pero nunca se invoca.
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:1/sin-uso
+management:
+  tracing:
+    export:
+      enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false

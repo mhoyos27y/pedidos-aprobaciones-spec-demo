@@ -1,0 +1,26 @@
+# Perfil local (docker compose o la máquina del desarrollador): valores por defecto del entorno
+# local, siembra del organigrama de ejemplo y Keycloak local.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/pedidos}
+    username: ${DB_APP_USER:pedidos_app}
+    password: ${DB_APP_PASSWORD:}
+  flyway:
+    user: ${DB_MIGRATION_USER:pedidos_owner}
+    password: ${DB_MIGRATION_PASSWORD:}
+    locations: classpath:db/migration,classpath:db/seed/local
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8081/realms/pedidos/protocol/openid-connect/certs}
+management:
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        url: ${OTLP_METRICS_URL:http://localhost:4318/v1/metrics}

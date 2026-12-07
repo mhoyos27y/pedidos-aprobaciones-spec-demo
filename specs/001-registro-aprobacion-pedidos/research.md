@@ -114,7 +114,7 @@ Cada decisión sigue el formato **Decisión / Razón / Alternativas consideradas
     `PEDIDO_MONTO_MAXIMO_EXCEDIDO`, `MOTIVO_REQUERIDO`, `TEXTO_LONGITUD_INVALIDA`), o
     `SOLICITUD_INVALIDA` si el JSON está mal formado. Una cantidad no entera en una línea se
     traduce a `LINEA_DATOS_INVALIDOS`.
-  - **401**: sin token o token inválido.
+  - **401**: `NO_AUTENTICADO` (código técnico nuevo), sin token o token inválido.
   - **403**: `ROL_NO_AUTORIZADO`, `PEDIDO_NO_PERTENECE_AL_USUARIO`,
     `APROBACION_AUTOAPROBACION_PROHIBIDA`, `APROBADOR_NO_ASIGNADO`.
   - **404**: `PEDIDO_NO_ENCONTRADO` (código técnico nuevo).
@@ -124,6 +124,8 @@ Cada decisión sigue el formato **Decisión / Razón / Alternativas consideradas
   - **422**: `RUTA_APROBACION_INCOMPLETA`. La solicitud es válida, pero el organigrama no permite
     enviarla.
   - **428**: `PRECONDICION_REQUERIDA` (código técnico nuevo), cuando falta `If-Match` (ver R8).
+  - **500**: `ERROR_INTERNO` (código técnico nuevo), ante un error inesperado; no expone detalles
+    internos.
 - **Razón**: si el borde aplicara las reglas de negocio, se perderían los códigos de la spec
   (p. ej. un `@Size(max=50)` generado devolvería un error genérico) y las reglas quedarían
   duplicadas. La regla de "medir sin espacios" (RN-09, RN-12) no se puede expresar en JSON
@@ -260,9 +262,10 @@ Cada decisión sigue el formato **Decisión / Razón / Alternativas consideradas
 
 - **Decisión**: Trivy escanea las dependencias (`trivy fs`) y la imagen (`trivy image`) y falla
   con severidad alta o crítica. Gitleaks escanea secretos. Spectral hace lint del contrato y
-  `oasdiff breaking` compara el contrato con el de `main`. Todo corre en GitHub Actions y bloquea
-  el merge.
-- **Razón**: Principios I y VI. Trivy cubre dependencias e imagen con una sola herramienta.
+  `oasdiff breaking` compara el contrato con el de `main`. Un job valida que los mensajes de
+  commit cumplen Conventional Commits (expresión regular en shell, sin dependencias nuevas). Todo
+  corre en GitHub Actions y bloquea el merge.
+- **Razón**: Principios I, VI y VIII. Trivy cubre dependencias e imagen con una sola herramienta.
 - **Alternativas consideradas**: OWASP Dependency-Check (descartada: lenta y requiere una clave
   de la API de NVD; Trivy cumple el mismo criterio).
 - **Nota**: en la primera versión no hay contrato publicado previo; la comprobación de cambios

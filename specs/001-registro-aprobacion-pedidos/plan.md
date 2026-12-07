@@ -263,6 +263,7 @@ técnico `shared`. Los módulos `aprobaciones`, `catalogo` y `usuarios` no se cr
 | `swagger-request-validator-mockmvc` | Pruebas de contrato (Principio II, capa 4) | Spring Cloud Contract: es consumer-driven y duplica el contrato (R14) |
 | `spring-security-test` | `jwt()` en las pruebas de MockMvc | IdP real en las pruebas: lento y frágil |
 | `spotless` (google-java-format), `checkstyle`, `spotbugs` (plugins) | Variantes elegidas para el análisis estático obligatorio (VIII) | PMD y Error Prone: equivalentes; Error Prone queda de reserva si SpotBugs no soporta Java 25 (R15) |
+| `foojay-resolver` (plugin de settings `org.gradle.toolchains.foojay-resolver-convention`) | Descarga automática del JDK 25 que fija el toolchain, para builds reproducibles en local y en CI (IV) | Exigir un JDK 25 instalado a mano: el build falla en máquinas sin él y la versión depende de cada entorno |
 | Imagen `keycloak` (solo docker-compose local) | Emisor OIDC local para obtener JWT reales en el quickstart | Emisor JWT simulado: no reproduce el flujo OIDC (R4) |
 | Imágenes de CI: `stoplight/spectral`, `tufin/oasdiff`, `aquasec/trivy`, `zricethezav/gitleaks` | Puertas del pipeline (I, VI) | OWASP Dependency-Check: lento y requiere una clave de NVD (R16) |
 
@@ -282,7 +283,8 @@ técnico `shared`. Los módulos `aprobaciones`, `catalogo` y `usuarios` no se cr
   número. No hay listado ni búsqueda (R19). Si el Auditor necesita buscar por fecha, estado o
   solicitante, hay que ampliar la spec.
 - **Códigos técnicos nuevos**: `SOLICITUD_INVALIDA`, `PEDIDO_NO_ENCONTRADO`,
-  `IDEMPOTENCIA_CONFLICTO` y `PRECONDICION_REQUERIDA` no están en la spec. Son técnicos y no
+  `IDEMPOTENCIA_CONFLICTO`, `PRECONDICION_REQUERIDA`, `NO_AUTENTICADO` y `ERROR_INTERNO` no están
+  en la spec. Son técnicos y no
   cambian reglas de negocio.
 
 ## Complexity Tracking

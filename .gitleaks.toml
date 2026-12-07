@@ -1,0 +1,7 @@
+# Configuración de gitleaks (Principio VI). Extiende las reglas por defecto.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Datos de desarrollo local: contraseñas de usuarios de ejemplo del realm de Keycloak, no son secretos."
+paths = ['''^docker/keycloak/realm-pedidos\.json$''']

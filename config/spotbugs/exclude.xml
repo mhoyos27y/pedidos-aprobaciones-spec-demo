@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Exclusiones de SpotBugs (Principio VIII).
+  - Código generado desde OpenAPI: no se edita ni se analiza.
+  - EI_EXPOSE_REP / EI_EXPOSE_REP2: falsos positivos habituales con beans de Spring inyectados
+    y con records inmutables cuyos componentes ya son colecciones inmutables.
+-->
+<FindBugsFilter>
+  <Match>
+    <Package name="~pe\.pedidosaprobaciones\.pedidos\.infrastructure\.adapter\.in\.rest\.(api|model)"/>
+  </Match>
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+  </Match>
+  <!--
+    CorrelationIdFilter devuelve X-Correlation-Id solo si cumple ^[A-Za-z0-9._-]{1,100}$
+    (sin CR/LF ni caracteres de control): no hay riesgo de inyección de cabeceras.
+  -->
+  <Match>
+    <Class name="pe.pedidosaprobaciones.shared.infrastructure.web.CorrelationIdFilter"/>
+    <Bug pattern="HRS_REQUEST_PARAMETER_TO_HTTP_HEADER"/>
+  </Match>
+</FindBugsFilter>

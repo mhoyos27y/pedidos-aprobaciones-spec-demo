@@ -1,0 +1,683 @@
+openapi: 3.1.0
+info:
+  title: API de Pedidos y Aprobaciones
+  version: 1.0.0
+  description: |
+    Registro, envío, aprobación (Jefe y Gerente), rechazo, anulación y consulta de pedidos de
+    compra, con historial inmutable. Feature `001-registro-aprobacion-pedidos`.
+
+    - Montos en soles (PEN), con hasta 2 decimales. La moneda es implícita en las solicitudes
+      (RN-03).
+    - Los errores siguen RFC 9457 (`application/problem+json`) e incluyen un `codigo` de negocio
+      estable.
+    - Las reglas de negocio citadas (RN-xx) las valida el servidor y devuelven el código indicado.
+      El esquema solo fija estructura y límites contra abuso.
+    - Las operaciones que cambian un pedido existente exigen `If-Match` con el `ETag` recibido
+      (control de concurrencia, RN-10).
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Pedidos
+    description: Registro, modificación, envío, anulación y consulta de pedidos (Solicitante, Auditor)
+  - name: Aprobaciones
+    description: Bandeja y decisiones de los aprobadores (Jefe, Gerente)
+
+paths:
+  /pedidos:
+    post:
+      tags: [Pedidos]
+      operationId: registrarPedido
+      summary: Registrar un pedido en BORRADOR (FR-001..FR-005)
+      description: |
+        Rol requerido: `SOLICITANTE`.
+
+        Idempotente por `Idempotency-Key` (FR-005):
+        - Si se repite la misma clave con el mismo contenido, se devuelve la respuesta original.
+        - Si se repite con contenido distinto, se devuelve 409 `IDEMPOTENCIA_CONFLICTO`.
+        - Claves distintas crean pedidos distintos, aunque los datos coincidan.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LineasPedidoRequest'
+      responses:
+        '201':
+          description: Pedido registrado (o respuesta repetida de una solicitud ya procesada).
+          headers:
+            Location:
+              schema: { type: string }
+              description: URL del pedido creado.
+            ETag:
+              $ref: '#/components/headers/ETag'
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    get:
+      tags: [Pedidos]
+      operationId: consultarMisPedidos
+      summary: Mis pedidos (FR-014)
+      description: |
+        Rol requerido: `SOLICITANTE`. Devuelve solo los pedidos del usuario autenticado.
+        **Orden fijo**: `fechaRegistro` descendente. **Filtro opcional**: `estado`. Si no hay
+        resultados, devuelve una lista vacía.
+      parameters:
+        - name: estado
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EstadoPedido'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Página de pedidos del Solicitante.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaPedidos'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /pedidos/{numeroPedido}:
+    parameters:
+      - $ref: '#/components/parameters/NumeroPedido'
+      - $ref: '#/components/parameters/CorrelationId'
+    get:
+      tags: [Pedidos]
+      operationId: consultarDetallePedido
+      summary: Detalle de un pedido con sus líneas (FR-021)
+      description: |
+        Pueden verlo:
+        - el Solicitante creador;
+        - el Jefe o Gerente asignado que lo tiene pendiente o ya decidió sobre él;
+        - el `AUDITOR`.
+
+        A cualquier otro usuario se le responde 403 `PEDIDO_NO_PERTENECE_AL_USUARIO`.
+      responses:
+        '200':
+          description: Detalle del pedido.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Pedidos]
+      operationId: modificarPedido
+      summary: Reemplazar las líneas de un pedido en BORRADOR (FR-004)
+      description: |
+        Rol requerido: `SOLICITANTE`; solo el creador puede hacerlo. Reemplaza la lista completa
+        de líneas.
+
+        Errores:
+        - El pedido no está en BORRADOR: 409 `PEDIDO_NO_EDITABLE`.
+        - Se incumple una regla de líneas o de monto (RN-01, RN-12 o RN-13): 400.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LineasPedidoRequest'
+      responses:
+        '200': { $ref: '#/components/responses/PedidoActualizado' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+
+  /pedidos/{numeroPedido}/envio:
+    parameters:
+      - $ref: '#/components/parameters/NumeroPedido'
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/CorrelationId'
+    post:
+      tags: [Pedidos]
+      operationId: enviarPedido
+      summary: Enviar un pedido a aprobación (FR-006, FR-007)
+      description: |
+        Rol requerido: `SOLICITANTE`; solo el creador puede hacerlo.
+
+        Antes de que el pedido salga de BORRADOR se validan RN-01, RN-11, RN-12 y RN-13. Si
+        alguna falla, el pedido sigue en BORRADOR. Si todas se cumplen:
+        - se fijan la ruta y los aprobadores (RN-04, RN-05, RN-07);
+        - el pedido queda `EN_APROBACION`, pendiente del Jefe.
+
+        Si falta el Jefe, o el Gerente cuando se requiere, responde 422
+        `RUTA_APROBACION_INCOMPLETA`.
+      responses:
+        '200': { $ref: '#/components/responses/PedidoActualizado' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+
+  /pedidos/{numeroPedido}/aprobacion:
+    parameters:
+      - $ref: '#/components/parameters/NumeroPedido'
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/CorrelationId'
+    post:
+      tags: [Aprobaciones]
+      operationId: aprobarPedido
+      summary: Aprobar el nivel pendiente (FR-008, FR-009, FR-011, FR-012, FR-019)
+      description: |
+        Rol requerido: `APROBADOR`; debe ser el aprobador asignado al nivel pendiente. Admite un
+        comentario opcional (RN-09).
+
+        Si el actor no puede decidir, se devuelve el primer error de esta lista:
+        1. `PEDIDO_TRANSICION_INVALIDA`
+        2. `APROBACION_AUTOAPROBACION_PROHIBIDA`
+        3. `APROBACION_NIVEL_NO_HABILITADO`
+        4. `APROBADOR_NO_ASIGNADO`
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AprobarRequest'
+      responses:
+        '200': { $ref: '#/components/responses/PedidoActualizado' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+
+  /pedidos/{numeroPedido}/rechazo:
+    parameters:
+      - $ref: '#/components/parameters/NumeroPedido'
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/CorrelationId'
+    post:
+      tags: [Aprobaciones]
+      operationId: rechazarPedido
+      summary: Rechazar el pedido en el nivel pendiente (FR-010, FR-011)
+      description: |
+        Rol requerido: `APROBADOR`. Exige un motivo de 10 a 500 caracteres (RN-09). El rechazo es
+        definitivo (RN-08). Los errores de autorización siguen la misma precedencia que en
+        `aprobarPedido`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MotivoRequest'
+      responses:
+        '200': { $ref: '#/components/responses/PedidoActualizado' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+
+  /pedidos/{numeroPedido}/anulacion:
+    parameters:
+      - $ref: '#/components/parameters/NumeroPedido'
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/CorrelationId'
+    post:
+      tags: [Pedidos]
+      operationId: anularPedido
+      summary: Anular un pedido propio en BORRADOR o EN_APROBACION (FR-013)
+      description: |
+        Rol requerido: `SOLICITANTE`; solo el creador puede hacerlo. Se puede anular incluso
+        después de la aprobación del Jefe. Exige un motivo de 10 a 500 caracteres (RN-09).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MotivoRequest'
+      responses:
+        '200': { $ref: '#/components/responses/PedidoActualizado' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+
+  /pedidos/{numeroPedido}/historial:
+    parameters:
+      - $ref: '#/components/parameters/NumeroPedido'
+      - $ref: '#/components/parameters/CorrelationId'
+    get:
+      tags: [Pedidos]
+      operationId: consultarHistorialPedido
+      summary: Historial de auditoría de un pedido (FR-016, FR-017, FR-020)
+      description: |
+        Tienen acceso las mismas personas que al detalle (FR-020). **Orden fijo**: cronológico
+        ascendente. Sin filtros.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Página del historial.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaHistorial'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /bandeja:
+    get:
+      tags: [Aprobaciones]
+      operationId: consultarBandeja
+      summary: Bandeja del aprobador (FR-015)
+      description: |
+        Rol requerido: `APROBADOR`. Devuelve los pedidos `EN_APROBACION` cuyo nivel pendiente está
+        asignado al usuario, de cualquier nivel, sin incluir los creados por él mismo.
+        **Orden fijo**: `fechaEnvio` ascendente. Sin filtros. Si no hay resultados, devuelve una
+        lista vacía.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Página de la bandeja.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaBandeja'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT de OAuth2/OIDC. `sub` es el id del usuario. Los roles (`SOLICITANTE`, `APROBADOR`,
+        `AUDITOR`, `ADMINISTRADOR`) vienen en un claim configurable.
+
+  parameters:
+    NumeroPedido:
+      name: numeroPedido
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^PED-\d{4}-\d{6,}$'
+        examples: ['PED-2026-000123']
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Identificador de la solicitud de registro (FR-005). Único por usuario.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: |
+        `ETag` del pedido obtenido en la última lectura. Si falta, responde 428. Si no coincide,
+        responde 409 `PEDIDO_MODIFICADO_CONCURRENTEMENTE`.
+      schema:
+        type: string
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Si no se envía, el servidor lo genera y lo devuelve.
+      schema:
+        type: string
+        maxLength: 100
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Número de página, empezando en 0.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  headers:
+    ETag:
+      description: Versión del pedido; se envía en `If-Match`.
+      schema:
+        type: string
+    CorrelationId:
+      schema:
+        type: string
+
+  responses:
+    PedidoActualizado:
+      description: Pedido actualizado.
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Pedido'
+    BadRequest:
+      description: |
+        Datos de la solicitud inválidos. Códigos posibles: `SOLICITUD_INVALIDA`,
+        `PEDIDO_CANTIDAD_LINEAS_INVALIDA`, `LINEA_DATOS_INVALIDOS`, `PRECIO_DECIMALES_EXCEDIDOS`,
+        `PEDIDO_MONTO_MAXIMO_EXCEDIDO`, `MOTIVO_REQUERIDO`, `TEXTO_LONGITUD_INVALIDA`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Unauthorized:
+      description: Falta el token o no es válido.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Forbidden:
+      description: |
+        Códigos posibles: `ROL_NO_AUTORIZADO`, `PEDIDO_NO_PERTENECE_AL_USUARIO`,
+        `APROBACION_AUTOAPROBACION_PROHIBIDA`, `APROBADOR_NO_ASIGNADO`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    NotFound:
+      description: 'Código: `PEDIDO_NO_ENCONTRADO`.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Conflict:
+      description: |
+        Códigos posibles: `PEDIDO_NO_EDITABLE`, `PEDIDO_TRANSICION_INVALIDA`,
+        `APROBACION_NIVEL_NO_HABILITADO`, `PEDIDO_MODIFICADO_CONCURRENTEMENTE`,
+        `IDEMPOTENCIA_CONFLICTO`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    UnprocessableEntity:
+      description: 'Código: `RUTA_APROBACION_INCOMPLETA`.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    PreconditionRequired:
+      description: 'Falta la cabecera `If-Match`. Código: `PRECONDICION_REQUERIDA`.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+
+  schemas:
+    EstadoPedido:
+      type: string
+      enum: [BORRADOR, ENVIADO, EN_APROBACION, APROBADO, RECHAZADO, CANCELADO]
+    NivelAprobacion:
+      type: string
+      enum: [JEFE, GERENTE]
+    Decision:
+      type: string
+      enum: [APROBADO, RECHAZADO]
+    AccionPedido:
+      type: string
+      enum: [REGISTRAR, MODIFICAR, ENVIAR, DETERMINAR_RUTA, APROBAR, RECHAZAR, ANULAR]
+    CodigoError:
+      type: string
+      enum:
+        - SOLICITUD_INVALIDA
+        - PEDIDO_CANTIDAD_LINEAS_INVALIDA
+        - LINEA_DATOS_INVALIDOS
+        - PRECIO_DECIMALES_EXCEDIDOS
+        - PEDIDO_MONTO_MAXIMO_EXCEDIDO
+        - PEDIDO_NO_EDITABLE
+        - PEDIDO_NO_PERTENECE_AL_USUARIO
+        - APROBACION_AUTOAPROBACION_PROHIBIDA
+        - APROBACION_NIVEL_NO_HABILITADO
+        - APROBADOR_NO_ASIGNADO
+        - PEDIDO_TRANSICION_INVALIDA
+        - MOTIVO_REQUERIDO
+        - TEXTO_LONGITUD_INVALIDA
+        - RUTA_APROBACION_INCOMPLETA
+        - PEDIDO_MODIFICADO_CONCURRENTEMENTE
+        - ROL_NO_AUTORIZADO
+        - PEDIDO_NO_ENCONTRADO
+        - IDEMPOTENCIA_CONFLICTO
+        - PRECONDICION_REQUERIDA
+
+    LineaPedidoRequest:
+      type: object
+      description: |
+        Reglas validadas por el servidor (RN-12):
+        - descripción de 3 a 200 caracteres, medidos sin espacios al inicio ni al final;
+        - cantidad entera de 1 a 9 999;
+        - precio mayor que 0 con hasta 2 decimales significativos (10.500 se acepta como 10.50;
+          10.555 se rechaza; nunca se redondea).
+      properties:
+        descripcion:
+          type: [string, 'null']
+          maxLength: 2000
+        cantidad:
+          type: [integer, 'null']
+        precioUnitario:
+          type: [number, 'null']
+    LineasPedidoRequest:
+      type: object
+      description: 'Entre 1 y 50 líneas (RN-01); total ≤ S/ 50 000.00 (RN-13).'
+      properties:
+        lineas:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/LineaPedidoRequest'
+    AprobarRequest:
+      type: object
+      properties:
+        comentario:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Opcional; hasta 500 caracteres sin espacios al inicio ni al final (RN-09).
+    MotivoRequest:
+      type: object
+      properties:
+        motivo:
+          type: [string, 'null']
+          maxLength: 2000
+          description: Obligatorio; 10 a 500 caracteres sin espacios al inicio ni al final (RN-09).
+
+    LineaPedido:
+      type: object
+      required: [posicion, descripcion, cantidad, precioUnitario, subtotal]
+      properties:
+        posicion: { type: integer }
+        descripcion: { type: string }
+        cantidad: { type: integer }
+        precioUnitario: { type: number }
+        subtotal: { type: number }
+    AprobacionNivel:
+      type: object
+      required: [nivel, aprobador]
+      properties:
+        nivel: { $ref: '#/components/schemas/NivelAprobacion' }
+        aprobador: { $ref: '#/components/schemas/Usuario' }
+        decision: { $ref: '#/components/schemas/Decision' }
+        texto:
+          type: string
+          description: Comentario (aprobación) o motivo (rechazo).
+        instante: { type: string, format: date-time }
+    Usuario:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+        nombre: { type: string }
+    Pedido:
+      type: object
+      required: [numero, estado, creador, lineas, montoTotal, moneda, fechaRegistro]
+      properties:
+        numero: { type: string }
+        estado: { $ref: '#/components/schemas/EstadoPedido' }
+        creador: { $ref: '#/components/schemas/Usuario' }
+        lineas:
+          type: array
+          items: { $ref: '#/components/schemas/LineaPedido' }
+        montoTotal: { type: number }
+        moneda:
+          type: string
+          const: PEN
+        nivelPendiente: { $ref: '#/components/schemas/NivelAprobacion' }
+        aprobaciones:
+          type: array
+          description: Niveles requeridos con su aprobador asignado y su decisión. Vacío antes del envío.
+          items: { $ref: '#/components/schemas/AprobacionNivel' }
+        fechaRegistro: { type: string, format: date-time }
+        fechaEnvio: { type: string, format: date-time }
+        fechaUltimaAccion: { type: string, format: date-time }
+    PedidoResumen:
+      type: object
+      required: [numero, estado, montoTotal, fechaRegistro]
+      properties:
+        numero: { type: string }
+        estado: { $ref: '#/components/schemas/EstadoPedido' }
+        montoTotal: { type: number }
+        fechaRegistro: { type: string, format: date-time }
+    ItemBandeja:
+      type: object
+      required: [numero, solicitante, fechaEnvio, montoTotal, nivel]
+      properties:
+        numero: { type: string }
+        solicitante: { $ref: '#/components/schemas/Usuario' }
+        fechaEnvio: { type: string, format: date-time }
+        montoTotal: { type: number }
+        nivel: { $ref: '#/components/schemas/NivelAprobacion' }
+    EntradaHistorial:
+      type: object
+      required: [accion, actor, instante, estadoDestino]
+      properties:
+        accion: { $ref: '#/components/schemas/AccionPedido' }
+        actor:
+          type: string
+          description: Id del usuario, o `SISTEMA` para DETERMINAR_RUTA.
+        instante: { type: string, format: date-time }
+        estadoOrigen: { $ref: '#/components/schemas/EstadoPedido' }
+        estadoDestino: { $ref: '#/components/schemas/EstadoPedido' }
+        texto:
+          type: string
+          description: Motivo o comentario, si lo hubo.
+        cambio:
+          $ref: '#/components/schemas/CambioLineas'
+    CambioLineas:
+      type: object
+      description: Solo en MODIFICAR (FR-017).
+      required: [antes, despues]
+      properties:
+        antes: { $ref: '#/components/schemas/InstantaneaLineas' }
+        despues: { $ref: '#/components/schemas/InstantaneaLineas' }
+    InstantaneaLineas:
+      type: object
+      required: [lineas, montoTotal]
+      properties:
+        lineas:
+          type: array
+          items: { $ref: '#/components/schemas/LineaPedido' }
+        montoTotal: { type: number }
+
+    PageMetadata:
+      type: object
+      required: [number, size, totalElements, totalPages]
+      properties:
+        number: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    PaginaPedidos:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PedidoResumen' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    PaginaBandeja:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ItemBandeja' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    PaginaHistorial:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/EntradaHistorial' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+
+    ProblemDetail:
+      type: object
+      description: RFC 9457 con extensiones de negocio.
+      required: [type, title, status, codigo]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          examples: ['urn:pedidosaprobaciones:problema:PEDIDO_TRANSICION_INVALIDA']
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        codigo: { $ref: '#/components/schemas/CodigoError' }
+        correlationId: { type: string }
+        errores:
+          type: array
+          description: Detalle por campo, si aplica.
+          items:
+            type: object
+            required: [campo, mensaje]
+            properties:
+              campo: { type: string, examples: ['lineas[2].precioUnitario'] }
+              mensaje: { type: string }

@@ -1,0 +1,56 @@
+# Entorno local: app + PostgreSQL 16 + Keycloak (emisor OIDC local, research R4).
+#
+# Las contraseñas de este archivo y del realm (docker/keycloak/realm-pedidos.json) son datos de
+# desarrollo local, no secretos: no se usan en ningún otro perfil (hallazgo D1).
+services:
+  postgres:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_DB: pedidos
+      POSTGRES_USER: pedidos_owner
+      POSTGRES_PASSWORD: local
+      DB_APP_USER: pedidos_app
+      DB_APP_PASSWORD: local
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pedidos_owner -d pedidos"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm", "--http-port=8080"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: local
+      # Emisor visto desde el host (los tokens se piden en localhost:8081).
+      KC_HOSTNAME: http://localhost:8081
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./docker/keycloak:/opt/keycloak/data/import:ro
+
+  app:
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://postgres:5432/pedidos
+      DB_APP_USER: pedidos_app
+      DB_APP_PASSWORD: local
+      DB_MIGRATION_USER: pedidos_owner
+      DB_MIGRATION_PASSWORD: local
+      # Claves públicas del realm, leídas por la red interna de compose.
+      JWT_JWK_SET_URI: http://keycloak:8080/realms/pedidos/protocol/openid-connect/certs
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started

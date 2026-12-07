@@ -1,0 +1,12 @@
+.git/
+.gradle/
+build/
+out/
+.idea/
+.vscode/
+*.log
+.env*
+docs/
+specs/
+Dockerfile*
+.dockerignore

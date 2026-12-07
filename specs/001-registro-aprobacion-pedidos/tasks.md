@@ -44,27 +44,28 @@ Rutas de cada capa:
 
 **Purpose**: inicializar el proyecto, el build y el pipeline.
 
-- [ ] T001 Crear `settings.gradle.kts`, `build.gradle.kts`, Gradle Wrapper (`gradlew`, `gradle/wrapper/`) y `gradle/libs.versions.toml` con toolchain Java 25 y Spring Boot 4.x (Web MVC, Validation, Data JPA, Security OAuth2 Resource Server, Actuator, Flyway, PostgreSQL, Testcontainers, ArchUnit, `spring-security-test`, `swagger-request-validator-mockmvc`); sin versiones literales en `*.gradle.kts`; clase `M/PedidosAprobacionesApplication.java`
-- [ ] T002 Configurar `openapi-generator` en `build.gradle.kts`. Opciones de R5:
+- [X] T001 Crear `settings.gradle.kts`, `build.gradle.kts`, Gradle Wrapper (`gradlew`, `gradle/wrapper/`) y `gradle/libs.versions.toml` con toolchain Java 25 y Spring Boot 4.x (Web MVC, Validation, Data JPA, Security OAuth2 Resource Server, Actuator, Flyway, PostgreSQL, Testcontainers, ArchUnit, `spring-security-test`, `swagger-request-validator-mockmvc`); sin versiones literales en `*.gradle.kts`; clase `M/PedidosAprobacionesApplication.java`
+- [X] T002 Configurar `openapi-generator` en `build.gradle.kts`. Opciones de R5:
   - `inputSpec` = `api/openapi/pedidos-v1.yaml`; salida en `build/generated/openapi`.
   - Generador `spring` con `interfaceOnly=true`, `useBeanValidation=true` y `openApiNullable=false`.
   - Paquetes `pe.pedidosaprobaciones.pedidos.infrastructure.adapter.in.rest.api` y `.model`.
   - Ejecutar `openApiGenerate` antes de `compileJava`.
 
   **Verificar el riesgo de R5**: que el código generado compile con Spring Boot 4 / Jakarta EE 11. Si falla, ajustar las opciones o plantillas, nunca editar el código generado.
-- [ ] T003 Configurar Spotless (google-java-format), Checkstyle (`config/checkstyle/checkstyle.xml`) y SpotBugs enlazados a `check` en `build.gradle.kts`, excluyendo `build/generated/`. **Verificar el riesgo de R15**: que SpotBugs funcione con el bytecode de Java 25; si no, usar Error Prone.
-- [ ] T004 Configurar JaCoCo en `build.gradle.kts`: `jacocoTestCoverageVerification` enlazado a `check` con "≥ 90 % en `..domain..` y `..application..`, ≥ 80 % global", excluyendo el código generado
-- [ ] T005 Configurar en `build.gradle.kts` la tarea `performanceTest`, que solo ejecuta `@Tag("rendimiento")`, y excluir esa etiqueta de `test`
-- [ ] T006 [P] Crear `.spectral.yaml` (extends `spectral:oas`) y dejar `api/openapi/pedidos-v1.yaml` sin errores de lint
-- [ ] T007 [P] Crear `.github/workflows/ci.yml` con estos jobs (R16):
+- [X] T003 Configurar Spotless (google-java-format), Checkstyle (`config/checkstyle/checkstyle.xml`) y SpotBugs enlazados a `check` en `build.gradle.kts`, excluyendo `build/generated/`. **Verificar el riesgo de R15**: que SpotBugs funcione con el bytecode de Java 25; si no, usar Error Prone.
+- [X] T004 Configurar JaCoCo en `build.gradle.kts`: `jacocoTestCoverageVerification` enlazado a `check` con "≥ 90 % en `..domain..` y `..application..`, ≥ 80 % global", excluyendo el código generado
+- [X] T005 Configurar en `build.gradle.kts` la tarea `performanceTest`, que solo ejecuta `@Tag("rendimiento")`, y excluir esa etiqueta de `test`
+- [X] T006 [P] Crear `.spectral.yaml` (extends `spectral:oas`) y dejar `api/openapi/pedidos-v1.yaml` sin errores de lint
+- [X] T007 [P] Crear `.github/workflows/ci.yml` con estos jobs (R16):
   - `./gradlew build`;
   - Spectral;
   - `oasdiff breaking` contra `api/openapi/pedidos-v1.yaml` de `main`;
   - `trivy fs` y `trivy image`, que fallan con severidad HIGH/CRITICAL;
   - gitleaks;
   - job aparte `./gradlew performanceTest`;
+  - validación de Conventional Commits en los commits del PR o del push, sin contar los merges (Principio VIII);
   - `.gitleaks.toml` con allowlist solo para `docker/keycloak/realm-pedidos.json` (datos de desarrollo local, no secretos).
-- [ ] T008 [P] Actualizar `.gitignore` para `build/`, `.gradle/` y archivos del IDE
+- [X] T008 [P] Actualizar `.gitignore` para `build/`, `.gradle/` y archivos del IDE
 
 ---
 
@@ -76,35 +77,37 @@ Rutas de cada capa:
 
 ### Pruebas de la base (escribir PRIMERO y verificar que FALLAN) ⚠️
 
-- [ ] T009 [P] Pruebas ArchUnit en `T/architecture/ArquitecturaHexagonalTest.java` (R15). Deben fallar si:
+- [X] T009 [P] Pruebas ArchUnit en `T/architecture/ArquitecturaHexagonalTest.java` (R15). Deben fallar si:
   - `..domain..` importa `org.springframework..`, `jakarta.persistence..`, `com.fasterxml.jackson..` o `tools.jackson..`;
   - `..application..` depende de `..infrastructure..`;
   - una clase `@Entity` se referencia fuera de `..infrastructure..persistence..`;
   - un `*Service` de `usecase` no implementa exactamente un puerto de `port.in`;
   - hay campos `double`/`float` en el dominio, o se usa `LocalDateTime`/`java.util.Date`.
-- [ ] T010 [P] Pruebas unitarias de los value objects base en `T/pedidos/domain/model/DineroTest.java` y `T/pedidos/domain/model/UsuarioIdTest.java`:
+- [X] T010 [P] Pruebas unitarias de los value objects base en `T/pedidos/domain/model/DineroTest.java` y `T/pedidos/domain/model/UsuarioIdTest.java`:
   - `Dinero` tiene escala 2, moneda `PEN` y suma exacta;
   - `UsuarioId` no admite valor vacío.
-- [ ] T011 [P] Pruebas de `T/shared/infrastructure/web/ProblemDetailExceptionHandlerTest.java`: cada `CodigoError` se traduce al estado HTTP de R6, con `application/problem+json`, `type` = `urn:pedidosaprobaciones:problema:{CODIGO}` y las propiedades `codigo` y `correlationId`. Estados:
+- [X] T011 [P] Pruebas de `T/shared/infrastructure/web/ProblemDetailExceptionHandlerTest.java`: cada `CodigoError` se traduce al estado HTTP de R6, con `application/problem+json`, `type` = `urn:pedidosaprobaciones:problema:{CODIGO}` y las propiedades `codigo` y `correlationId`. Estados:
   - 400: datos de la solicitud;
   - 403: `ROL_NO_AUTORIZADO`, `PEDIDO_NO_PERTENECE_AL_USUARIO`, `APROBACION_AUTOAPROBACION_PROHIBIDA`, `APROBADOR_NO_ASIGNADO`;
   - 404: `PEDIDO_NO_ENCONTRADO`;
   - 409: `PEDIDO_NO_EDITABLE`, `PEDIDO_TRANSICION_INVALIDA`, `APROBACION_NIVEL_NO_HABILITADO`, `PEDIDO_MODIFICADO_CONCURRENTEMENTE`, `IDEMPOTENCIA_CONFLICTO`;
   - 422: `RUTA_APROBACION_INCOMPLETA`;
-  - 428: `PRECONDICION_REQUERIDA`.
+  - 428: `PRECONDICION_REQUERIDA`;
+  - 401: `NO_AUTENTICADO`;
+  - 500: `ERROR_INTERNO`.
 
   Casos adicionales:
   - un JSON mal formado devuelve 400 `SOLICITUD_INVALIDA`;
   - un valor no entero en `lineas[i].cantidad` devuelve 400 `LINEA_DATOS_INVALIDOS`;
   - un `OptimisticLockingFailureException` devuelve 409 `PEDIDO_MODIFICADO_CONCURRENTEMENTE`.
-- [ ] T012 [P] Pruebas de seguridad y trazabilidad en `T/shared/infrastructure/security/SeguridadBordeTest.java` y `T/shared/infrastructure/web/CorrelationIdFilterTest.java`:
+- [X] T012 [P] Pruebas de seguridad y trazabilidad en `T/shared/infrastructure/security/SeguridadBordeTest.java` y `T/shared/infrastructure/web/CorrelationIdFilterTest.java`:
   - sin token → 401 con Problem Details;
   - rol insuficiente → 403 `ROL_NO_AUTORIZADO`;
   - el claim configurable `app.security.roles-claim` se traduce a `Rol`;
   - se propaga o genera `X-Correlation-Id` en la respuesta y en el MDC;
   - una petición con token, motivo y comentario no deja en los logs (capturados con `OutputCaptureExtension`) el token, la cabecera `Authorization`, el motivo ni el comentario;
   - `T/shared/infrastructure/web/IfMatchSupportTest.java`: el `ETag` de un pedido con versión 3 es `"3"` (con comillas, ETag fuerte); `If-Match: "3"` y `If-Match: 3` se aceptan como versión 3; `If-Match: W/"3"`, `*` o un valor no numérico → 400 `SOLICITUD_INVALIDA`; sin cabecera → 428 `PRECONDICION_REQUERIDA`.
-- [ ] T013 [P] Soporte de pruebas:
+- [X] T013 [P] Soporte de pruebas:
   - `T/support/PostgresTestcontainersConfig.java` (PostgreSQL 16 real, sin H2, `@ServiceConnection`);
   - `T/support/JwtTestSupport.java`, con `jwt()` y helpers por rol;
   - `T/contract/OpenApiContractSupport.java`, con `swagger-request-validator-mockmvc` apuntando a `api/openapi/pedidos-v1.yaml`;
@@ -115,13 +118,13 @@ Rutas de cada capa:
 
 ### Implementación de la base
 
-- [ ] T014 [P] Crear el modelo de dominio base en `M/pedidos/domain/model/`:
+- [X] T014 [P] Crear el modelo de dominio base en `M/pedidos/domain/model/`:
   - records `UsuarioId` y `Actor(UsuarioId id, Set<Rol> roles)`;
   - `Dinero(BigDecimal monto, Moneda moneda)`, con escala 2 y sin `double`;
   - enums `Moneda {PEN}`, `Rol {SOLICITANTE, APROBADOR, AUDITOR, ADMINISTRADOR}`, `EstadoPedido {BORRADOR, ENVIADO, EN_APROBACION, APROBADO, RECHAZADO, CANCELADO}` (con `esFinal()` verdadero para APROBADO, RECHAZADO y CANCELADO), `NivelAprobacion {JEFE(1), GERENTE(2)}`, `AccionPedido {REGISTRAR, MODIFICAR, ENVIAR, DETERMINAR_RUTA, APROBAR, RECHAZAR, ANULAR}` y `Decision {APROBADO, RECHAZADO}`.
 
-  En `M/pedidos/domain/exception/`: `CodigoError` con los 19 códigos del contrato y la excepción sellada `ReglaNegocioException(CodigoError, String detalle)`.
-- [ ] T015 Crear la configuración y las migraciones base:
+  En `M/pedidos/domain/exception/`: `CodigoError` con los 21 códigos del contrato y la excepción sellada `ReglaNegocioException(CodigoError, String detalle)`.
+- [X] T015 Crear la configuración y las migraciones base:
   - Configuración: `R/application.yml` (datasource por variables de entorno, `spring.jpa.hibernate.ddl-auto: validate`, `spring.threads.virtual.enabled: true`), `R/application-local.yml`, `R/application-test.yml` y `R/application-prod.yml`.
   - `R/db/migration/V1__esquema_pedidos.sql`, en el esquema `pedidos`:
     - `pedido`, `linea_pedido`, `aprobacion` y `solicitud_registro`, con las columnas, CHECK e índices de data-model.md §4: `numero` único; `numeric(9,2)`; "cantidad 1..9999"; "precio_unitario > 0"; "monto_total <= 50000.00"; índice parcial `(aprobador_pendiente_id, fecha_envio) WHERE estado = 'EN_APROBACION'`; `(creador_id, fecha_registro DESC)`; `(creador_id, estado, fecha_registro DESC)`; único `(usuario_id, clave)`;
@@ -129,7 +132,7 @@ Rutas de cada capa:
   - `R/db/migration/V2__esquema_organigrama.sql`: esquema `organigrama` con `usuario(id, nombre, superior_id)` y `usuario_rol_aprobacion(usuario_id, rol CHECK IN ('JEFE','GERENTE'))`, más `GRANT SELECT` al usuario de la aplicación (placeholder Flyway `${app_user}`).
   - `R/db/migration/V3__auditoria_inmutable.sql`: tabla `pedidos.registro_auditoria` con `id identity`, `detalle jsonb` y el índice `(pedido_id, instante, id)`; `REVOKE UPDATE, DELETE` para `${app_user}`; trigger `BEFORE UPDATE OR DELETE` que lanza una excepción (R12).
   - Usuarios de BD: Flyway ejecuta las migraciones con el usuario propietario (`DB_MIGRATION_USER`) mediante `spring.flyway.user`/`password`, y la aplicación se conecta con `DB_APP_USER`, que solo tiene DML sobre el esquema `pedidos` (sin `UPDATE`/`DELETE` en `registro_auditoria`) y `SELECT` sobre `organigrama`. El placeholder `${app_user}` toma el valor de `DB_APP_USER`.
-- [ ] T016 [P] Crear la seguridad de borde en `M/shared/infrastructure/security/`:
+- [X] T016 [P] Crear la seguridad de borde en `M/shared/infrastructure/security/`:
   - `SecurityConfig.java`: Resource Server JWT y estas reglas por método y ruta (R4):
     - `POST /api/v1/pedidos`, `PUT /api/v1/pedidos/*`, `POST …/envio` y `POST …/anulacion` exigen SOLICITANTE;
     - `POST …/aprobacion`, `POST …/rechazo` y `GET /api/v1/bandeja` exigen APROBADOR;
@@ -139,18 +142,18 @@ Rutas de cada capa:
   - `RolesClaimConverter.java`: lee el claim `app.security.roles-claim`.
   - `ProblemDetailAuthenticationEntryPoint.java` y `ProblemDetailAccessDeniedHandler.java`: devuelven Problem Details, este último con `ROL_NO_AUTORIZADO`.
   - `ActorResolver.java`: convierte un `Jwt` en `Actor`, con `sub` como `UsuarioId`.
-- [ ] T017 [P] Crear `M/shared/infrastructure/web/ProblemDetailExceptionHandler.java` (`@RestControllerAdvice`) con la traducción de T011, incluido el detalle por campo en `errores[]`
-- [ ] T018 [P] Crear `M/shared/infrastructure/web/CorrelationIdFilter.java` y `M/shared/infrastructure/web/IfMatchSupport.java`:
+- [X] T017 [P] Crear `M/shared/infrastructure/web/ProblemDetailExceptionHandler.java` (`@RestControllerAdvice`) con la traducción de T011, incluido el detalle por campo en `errores[]`
+- [X] T018 [P] Crear `M/shared/infrastructure/web/CorrelationIdFilter.java` y `M/shared/infrastructure/web/IfMatchSupport.java`:
   - `IfMatchSupport` parsea `If-Match`; si falta, lanza `PRECONDICION_REQUERIDA`.
   - `IfMatchSupport` genera el `ETag` como `"{version}"` (ETag fuerte, con comillas); el campo `version` de `Pedido`, `PedidoResumen` e `ItemBandeja` lleva exactamente esa misma cadena; al leer `If-Match` acepta el valor con o sin comillas (T012).
-- [ ] T019 Configurar la observabilidad en `R/application.yml` (R17):
+- [X] T019 Configurar la observabilidad en `R/application.yml` (R17):
   - logs estructurados `logging.structured.format.console: logstash`;
   - `correlationId` en el MDC;
   - Actuator `health`, `readiness` y `liveness`;
   - Micrometer Tracing con bridge OpenTelemetry y exportador OTLP por variable de entorno.
 
   Además, crear `M/shared/infrastructure/config/ClockConfig.java` con un bean `Clock` en UTC.
-- [ ] T020 [P] Crear `Dockerfile` (multi-stage, imagen base mínima, `USER` no root, `HEALTHCHECK` contra `/actuator/health/readiness`), `docker-compose.yml` (app, `postgres:16`, Keycloak en el puerto 8081 con importación de realm) y `docker/keycloak/realm-pedidos.json`:
+- [X] T020 [P] Crear `Dockerfile` (multi-stage, imagen base mínima, `USER` no root, `HEALTHCHECK` contra `/actuator/health/readiness`), `docker-compose.yml` (app, `postgres:16`, Keycloak en el puerto 8081 con importación de realm) y `docker/keycloak/realm-pedidos.json`:
   - realm `pedidos` con el cliente público `pedidos-local` (direct grant) y el claim de roles;
   - usuarios con `id` fijo y contraseña `local`:
     - `ana` SOLICITANTE;
@@ -161,7 +164,7 @@ Rutas de cada capa:
     - `pedro` SOLICITANTE.
   - `docker/postgres/init/` crea los usuarios `DB_MIGRATION_USER` y `DB_APP_USER`.
   - Las contraseñas del realm son datos de desarrollo local, no secretos: se documenta en un comentario de `docker-compose.yml` y no se usan en ningún otro perfil.
-- [ ] T021 Crear `R/db/seed/local/R__organigrama_local.sql` y activarlo solo en `R/application-local.yml` (`spring.flyway.locations`). Organigrama, con los mismos ids del realm:
+- [X] T021 Crear `R/db/seed/local/R__organigrama_local.sql` y activarlo solo en `R/application-local.yml` (`spring.flyway.locations`). Organigrama, con los mismos ids del realm:
   - `ana` → `luis`;
   - `carla` (JEFE) → `luis`;
   - `luis` (JEFE) → `marta`;

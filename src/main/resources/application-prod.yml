@@ -1,0 +1,26 @@
+# Perfil de producción: todo llega por variables de entorno, sin valores por defecto. La base de
+# datos (DB_*) se declara en application.yml. Las trazas y métricas se exportan por OTLP
+# (Principio VII): los endpoints son obligatorios y la exportación está activa por defecto.
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWT_JWK_SET_URI}
+          issuer-uri: ${JWT_ISSUER_URI}
+management:
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+    export:
+      enabled: ${OTLP_TRACING_ENABLED:true}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACING_ENDPOINT}
+  otlp:
+    metrics:
+      export:
+        enabled: ${OTLP_METRICS_ENABLED:true}
+        url: ${OTLP_METRICS_URL}

@@ -2,6 +2,8 @@ openapi: 3.1.0
 info:
   title: API de Pedidos y Aprobaciones
   version: 1.0.0
+  contact:
+    name: Equipo de Pedidos y Aprobaciones
   description: |
     Registro, envío, aprobación (Jefe y Gerente), rechazo, anulación y consulta de pedidos de
     compra, con historial inmutable. Feature `001-registro-aprobacion-pedidos`.
@@ -411,7 +413,7 @@ components:
           schema:
             $ref: '#/components/schemas/ProblemDetail'
     Unauthorized:
-      description: Falta el token o no es válido.
+      description: 'Falta el token o no es válido. Código: `NO_AUTENTICADO`.'
       content:
         application/problem+json:
           schema:
@@ -487,6 +489,8 @@ components:
         - PEDIDO_NO_ENCONTRADO
         - IDEMPOTENCIA_CONFLICTO
         - PRECONDICION_REQUERIDA
+        - NO_AUTENTICADO
+        - ERROR_INTERNO
 
     LineaPedidoRequest:
       type: object

@@ -53,7 +53,8 @@ Lenguaje ubicuo (Principio VIII): el dominio usa español (`Pedido`, `aprobar`);
   `ANULAR`.
 - `Decision`: `APROBADO`, `RECHAZADO`.
 - `CodigoError`: los códigos de la spec más los técnicos de R6 (`SOLICITUD_INVALIDA`,
-  `PEDIDO_NO_ENCONTRADO`, `IDEMPOTENCIA_CONFLICTO`, `PRECONDICION_REQUERIDA`).
+  `PEDIDO_NO_ENCONTRADO`, `IDEMPOTENCIA_CONFLICTO`, `PRECONDICION_REQUERIDA`, `NO_AUTENTICADO`,
+  `ERROR_INTERNO`).
 
 ### Entidades y agregado
 

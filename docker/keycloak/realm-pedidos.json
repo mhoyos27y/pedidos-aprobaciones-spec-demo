@@ -1,0 +1,154 @@
+{
+  "realm": "pedidos",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 1800,
+  "roles": {
+    "realm": [
+      {
+        "name": "SOLICITANTE",
+        "description": "Registra y envía pedidos"
+      },
+      {
+        "name": "APROBADOR",
+        "description": "Aprueba como Jefe o Gerente según el organigrama"
+      },
+      {
+        "name": "AUDITOR",
+        "description": "Solo consulta"
+      },
+      {
+        "name": "ADMINISTRADOR",
+        "description": "Sin facultades en la feature 001"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "pedidos-local",
+      "name": "Pedidos (desarrollo local)",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": false,
+      "protocol": "openid-connect"
+    }
+  ],
+  "users": [
+    {
+      "id": "11111111-0000-4000-8000-000000000001",
+      "username": "ana",
+      "enabled": true,
+      "email": "ana@pedidos.local",
+      "emailVerified": true,
+      "firstName": "Ana",
+      "lastName": "Solicitante",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "SOLICITANTE"
+      ]
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000002",
+      "username": "luis",
+      "enabled": true,
+      "email": "luis@pedidos.local",
+      "emailVerified": true,
+      "firstName": "Luis",
+      "lastName": "Jefe",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "APROBADOR"
+      ]
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000003",
+      "username": "carla",
+      "enabled": true,
+      "email": "carla@pedidos.local",
+      "emailVerified": true,
+      "firstName": "Carla",
+      "lastName": "Jefa",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "APROBADOR",
+        "SOLICITANTE"
+      ]
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000004",
+      "username": "marta",
+      "enabled": true,
+      "email": "marta@pedidos.local",
+      "emailVerified": true,
+      "firstName": "Marta",
+      "lastName": "Gerente",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "APROBADOR"
+      ]
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000005",
+      "username": "sofia",
+      "enabled": true,
+      "email": "sofia@pedidos.local",
+      "emailVerified": true,
+      "firstName": "Sofia",
+      "lastName": "Auditora",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "AUDITOR"
+      ]
+    },
+    {
+      "id": "11111111-0000-4000-8000-000000000006",
+      "username": "pedro",
+      "enabled": true,
+      "email": "pedro@pedidos.local",
+      "emailVerified": true,
+      "firstName": "Pedro",
+      "lastName": "Solicitante",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "local",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "SOLICITANTE"
+      ]
+    }
+  ]
+}

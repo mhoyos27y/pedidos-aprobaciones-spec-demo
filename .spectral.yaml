@@ -1,0 +1,2 @@
+# Lint del contrato OpenAPI (Principio I). Se ejecuta en CI y bloquea el merge.
+extends: ["spectral:oas"]

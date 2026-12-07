@@ -84,3 +84,4 @@
 - CHK040: se quitan las referencias D1–D27 de SC-001, SC-008, Assumptions y Fuera de alcance; quedan solo en Clarifications como trazabilidad histórica.
 - CHK042: se mantienen los identificadores FR (estables y agrupados por tema); no se renumeran para no romper la trazabilidad.
 - Pendiente para el plan: precedencia entre APROBACION_AUTOAPROBACION_PROHIBIDA y APROBADOR_NO_ASIGNADO (US3-4), ya que por RN-07 el creador nunca queda asignado.
+- CHK041 (seguimiento): la dependencia quedó resuelta con la constitución v1.1.0 (ADR 0001); se retira el plan B de Assumptions → Roles.

@@ -18,7 +18,7 @@ Fuente de decisiones: `docs/prompts/features/001-registro-aprobacion-pedidos/02-
 - Q: Con el modelo de organigrama, ¿quién aprueba el nivel Jefe si el jefe directo del Solicitante no tiene rol de Jefe? → A: El nivel Jefe se asigna a la primera persona con rol Jefe en la línea jerárquica ascendente del Solicitante, y el nivel Gerente a la primera con rol Gerente por encima de ese Jefe; si falta alguno, el pedido no puede enviarse (RN-11). Cada nivel solo lo aprueba su rol (D3).
 - Q: Sin interfaz en esta feature (D25), ¿qué se hace con SC-002 (aprobador decide en menos de 1 minuto)? → A: La medición de 1 minuto se traslada a la feature de interfaz; aquí, el aprobador consulta su bandeja y decide sobre un pedido en 2 operaciones (mismo criterio que D26 para SC-001).
 - Q: ¿"Mis pedidos" debe cumplir la misma meta de rapidez que la bandeja? → A: Sí; el 95 % de las consultas de bandeja y de "mis pedidos" responde en menos de 1 segundo con 10 000 pedidos registrados en todos los estados (D10, D18, D20).
-- Q: ¿El Auditor es un rol propio o una facultad de un rol existente? → A: Rol propio AUDITOR, de solo consulta. Requiere una enmienda MENOR de la constitución (Principio VI), que queda como dependencia fuera de esta spec.
+- Q: ¿El Auditor es un rol propio o una facultad de un rol existente? → A: Rol propio AUDITOR, de solo consulta. Requiere una enmienda MENOR de la constitución (Principio VI), resuelta en la constitución v1.1.0 (ADR 0001).
 
 Decisiones del registro aplicadas sin pregunta (coinciden con la spec o la completan):
 
@@ -530,11 +530,9 @@ stateDiagram-v2
   superó las validaciones de FR-006, el sistema fija de inmediato la ruta de aprobación y deja el
   pedido EN_APROBACION; ambos pasos quedan en el historial.
 - **Roles**: Jefe y Gerente son aprobadores de nivel 1 y nivel 2 (rol APROBADOR de la
-  constitución). AUDITOR es un rol propio de solo consulta; su incorporación a la constitución
-  (enmienda MENOR del Principio VI) es una dependencia previa al plan. Si la enmienda no se
-  aprueba, el AUDITOR pasa a ser una facultad de solo consulta del ADMINISTRADOR, con los mismos
-  requisitos de esta spec. El Administrador no tiene facultades en esta feature. Un usuario puede
-  tener varios roles (p. ej. un Jefe también registra pedidos como Solicitante).
+  constitución). AUDITOR es un rol propio de solo consulta, definido en el Principio VI de la
+  constitución v1.1.0 (ADR 0001). El Administrador no tiene facultades en esta feature. Un
+  usuario puede tener varios roles (p. ej. un Jefe también registra pedidos como Solicitante).
 - **Limitación conocida**: si el aprobador asignado se da de baja o pierde su rol, el pedido
   queda pendiente hasta que se resuelva fuera del sistema; la reasignación está fuera de alcance.
 - **Montos**: todo en soles (PEN), con dos decimales; como la cantidad es entera y el precio

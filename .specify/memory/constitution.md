@@ -161,8 +161,12 @@ forma indebida, duplicada o sin rastro.
 **Reglas**
 
 - La autenticación DEBE realizarse con OAuth2/OIDC (JWT, Spring Resource Server). La
-  autorización por roles (`SOLICITANTE`, `APROBADOR`, `ADMINISTRADOR`) DEBE aplicarse en el
-  borde y también en los casos de uso.
+  autorización por roles (`SOLICITANTE`, `APROBADOR`, `ADMINISTRADOR`, `AUDITOR`) DEBE
+  aplicarse en el borde y también en los casos de uso.
+- El rol `AUDITOR` es de solo consulta: DEBE poder leer cualquier pedido y su auditoría completa
+  y NO DEBE ejecutar ninguna operación que cree, modifique o elimine datos o cambie el estado de
+  un pedido. Las facultades de consulta del `AUDITOR` NO DEBEN otorgarse implícitamente a otros
+  roles.
 - La entrada DEBE validarse en el borde (Bean Validation) y las invariantes en el dominio.
 - Los secretos DEBEN residir solo en variables de entorno o en un gestor de secretos; NO DEBEN
   estar en el repositorio.
@@ -176,6 +180,8 @@ que un fallo en una sola capa permita acciones no autorizadas.
 
 - Pruebas de integración verifican 401 sin token y 403 con rol insuficiente por endpoint.
 - Pruebas de caso de uso verifican el rechazo por rol sin pasar por la capa web.
+- Pruebas de integración y de caso de uso verifican que `AUDITOR` recibe 403 en toda operación
+  de escritura y puede consultar pedidos y su auditoría.
 - Escaneo de secretos (p. ej. gitleaks) y de dependencias/imagen en CI sin hallazgos bloqueantes.
 
 ### VII. Observabilidad y Operación
@@ -262,4 +268,4 @@ Una funcionalidad está terminada solo cuando se cumplen, en orden, todos los pu
 - Cumplimiento: toda revisión de PR DEBE verificar el cumplimiento de esta constitución;
   `/speckit-analyze` DEBE señalar como CRÍTICO cualquier conflicto con un principio.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-16 | **Last Amended**: 2026-11-16
+**Version**: 1.1.0 | **Ratified**: 2026-11-16 | **Last Amended**: 2026-12-06

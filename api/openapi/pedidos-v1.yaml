@@ -578,7 +578,8 @@ components:
         fechaUltimaAccion: { type: string, format: date-time }
         version:
           type: string
-          description: Valor del ETag del pedido; se envía en `If-Match` sin consultar antes el detalle (SC-001, SC-002).
+          description: Valor del ETag del pedido, con comillas (p. ej. `"3"`); se copia tal cual en `If-Match` sin consultar antes el detalle (SC-001, SC-002).
+          examples: ['"3"']
     PedidoResumen:
       type: object
       required: [numero, estado, montoTotal, fechaRegistro, version]
@@ -589,7 +590,8 @@ components:
         fechaRegistro: { type: string, format: date-time }
         version:
           type: string
-          description: Valor del ETag del pedido; se envía en `If-Match` sin consultar antes el detalle (SC-001, SC-002).
+          description: Valor del ETag del pedido, con comillas (p. ej. `"3"`); se copia tal cual en `If-Match` sin consultar antes el detalle (SC-001, SC-002).
+          examples: ['"3"']
     ItemBandeja:
       type: object
       required: [numero, solicitante, fechaEnvio, montoTotal, nivel, version]
@@ -601,7 +603,8 @@ components:
         nivel: { $ref: '#/components/schemas/NivelAprobacion' }
         version:
           type: string
-          description: Valor del ETag del pedido; se envía en `If-Match` sin consultar antes el detalle (SC-001, SC-002).
+          description: Valor del ETag del pedido, con comillas (p. ej. `"3"`); se copia tal cual en `If-Match` sin consultar antes el detalle (SC-001, SC-002).
+          examples: ['"3"']
     EntradaHistorial:
       type: object
       required: [accion, actor, instante, estadoDestino]
